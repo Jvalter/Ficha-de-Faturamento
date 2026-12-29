@@ -38,11 +38,35 @@ summary{font-weight:bold;color:#176b3a;padding:8px 0;font-size:16px}
 .duasListas .cartao{padding:8px 30px 8px 8px;font-size:12px}
 .duasListas .cartao b{font-size:13px}
 .x{position:absolute;top:6px;right:6px;width:28px;height:28px;padding:0;margin:0;background:#c0392b;border-radius:50%;font-size:15px}
-#ficha{background:#fff;padding:10px;display:none;width:100%;overflow-x:auto}
-#ficha h2{font-size:20px}
-table{width:100%;border-collapse:collapse;font-size:10px;margin:10px 0;table-layout:fixed}
-th,td{border:1px solid #333;padding:3px;text-align:left;word-break:break-word}
-@media print{body>*{display:none}#ficha{display:block!important}}
+
+/* Ficha igual a folha da DL */
+#ficha{display:none;background:#fff;color:#000;padding:8px;overflow-x:auto}
+.pagina{width:794px;max-width:none;margin:0 auto 16px;background:#fff;padding:18px 22px}
+.dlTopo{display:flex;gap:18px;align-items:flex-start;margin-bottom:8px}
+.dlLogo{font-size:44px;font-weight:900;font-style:italic;line-height:.85;letter-spacing:-2px}
+.dlLogo small{display:block;font-size:13px;font-style:normal;letter-spacing:3px;font-weight:bold}
+.dlDados{flex:1;font-size:14px}
+.dlDados .linha{display:flex;gap:6px;align-items:flex-end;margin:10px 0}
+.dlDados .preenchido{flex:1;border-bottom:1px solid #000;padding:0 4px;font-size:15px;min-height:19px}
+.pagina h3{text-align:center;font-size:19px;margin:12px 0 5px;letter-spacing:1px}
+.pagina h3.esq{text-align:left;font-size:17px;margin:0}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
+th,td{border:1.5px solid #000;padding:2px 4px;height:21px;vertical-align:middle;word-break:break-word}
+th{font-size:11px;text-align:center}
+td.c{text-align:center}
+td.r{text-align:right}
+.lado{display:flex;gap:10px}
+.lado>table{flex:1}
+.kmInicial{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:4px}
+.kmInicial .caixa{border:1.5px solid #000;width:180px;height:30px;text-align:center;font-size:15px;line-height:30px}
+.kmInicial span{font-size:12px;font-weight:bold}
+@media print{
+  @page{size:A4 portrait;margin:6mm}
+  body>*{display:none}
+  #ficha{display:block!important;padding:0;overflow:visible}
+  .pagina{width:auto;margin:0;padding:0;page-break-after:always}
+  .pagina:last-child{page-break-after:auto}
+}
 </style>
 </head>
 <body>
@@ -67,9 +91,10 @@ th,td{border:1px solid #333;padding:3px;text-align:left;word-break:break-word}
 <summary>Dados do mês</summary>
 <div class="grid">
 <div><label>Motorista</label><input id="motorista" oninput="salvarCabecalho()"></div>
-<div><label>Empresa</label><input id="empresa" oninput="salvarCabecalho()"></div>
-<div><label>Placa cavalo</label><input id="placa" oninput="salvarCabecalho()"></div>
 <div><label>Mês/Ano</label><input id="mes" placeholder="12/2026" oninput="salvarCabecalho()"></div>
+<div><label>Placa cavalo</label><input id="placa" oninput="salvarCabecalho()"></div>
+<div><label>Placa carreta</label><input id="placaCarreta" oninput="salvarCabecalho()"></div>
+<div><label>KM inicial do mês</label><input id="kmInicial" type="number" oninput="salvarCabecalho()"></div>
 </div>
 </details>
 </section>
@@ -121,7 +146,7 @@ th,td{border:1px solid #333;padding:3px;text-align:left;word-break:break-word}
 <div class="grid">
 <div><label>Tipo <b>*</b></label><select id="dTipo"><option>Despesa</option><option>Vale</option></select></div>
 <div><label>Data <b>*</b></label><input id="dData" type="date"></div>
-<div><label>Descrição <b>*</b> na despesa</label><input id="dDescricao" placeholder="Ex.: alimentação"></div>
+<div><label>Histórico <b>*</b> na despesa</label><input id="dDescricao" placeholder="Ex.: impressão ordem de coleta"></div>
 <div><label>Valor <b>*</b></label><input id="dValor" type="number" step="0.01"></div>
 </div>
 <button onclick="addDespesa()">Salvar</button>
@@ -153,7 +178,10 @@ if (!dados.cabecalho) dados.cabecalho = {};
 if (!dados.arquivo) dados.arquivo = [];
 const $ = id => document.getElementById(id);
 const moeda = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+const numero = v => Number(v || 0).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
 const dataBR = d => d ? d.split('-').reverse().join('/') : '';
+const dataCurta = d => d ? d.slice(8,10) + '.' + d.slice(5,7) : '';
+const dataCurtaAno = d => d ? dataCurta(d) + '.' + d.slice(2,4) : '';
 
 function aba(nome) {
   document.querySelectorAll('.aba').forEach(e => e.classList.remove('ativa'));
@@ -166,14 +194,19 @@ function aba(nome) {
 function limpar(ids) { ids.forEach(id => $(id).value = ''); }
 function salvar() { localStorage.setItem('ficha', JSON.stringify(dados)); mostrar(); }
 function salvarCabecalho() {
-  dados.cabecalho = {motorista:$('motorista').value, empresa:$('empresa').value, placa:$('placa').value, mes:$('mes').value};
+  dados.cabecalho = {
+    motorista:$('motorista').value, mes:$('mes').value,
+    placa:$('placa').value, placaCarreta:$('placaCarreta').value,
+    kmInicial:$('kmInicial').value
+  };
   localStorage.setItem('ficha', JSON.stringify(dados));
 }
 function carregarCabecalho() {
   $('motorista').value = dados.cabecalho.motorista || '';
-  $('empresa').value = dados.cabecalho.empresa || '';
-  $('placa').value = dados.cabecalho.placa || '';
   $('mes').value = dados.cabecalho.mes || '';
+  $('placa').value = dados.cabecalho.placa || '';
+  $('placaCarreta').value = dados.cabecalho.placaCarreta || '';
+  $('kmInicial').value = dados.cabecalho.kmInicial || '';
 }
 function horas(a, b) {
   if (!a || !b) return '';
@@ -220,7 +253,7 @@ function addAbastecimento() {
 }
 function addDespesa() {
   let campos = [['dTipo','Tipo'],['dData','Data'],['dValor','Valor']];
-  if ($('dTipo').value === 'Despesa') campos.push(['dDescricao','Descrição da despesa']);
+  if ($('dTipo').value === 'Despesa') campos.push(['dDescricao','Histórico da despesa']);
   else $('dDescricao').classList.remove('falta');
   if (!conferir(campos)) return;
   dados.despesas.push({
@@ -262,6 +295,7 @@ function novoMes() {
   else dados.arquivo.push(registro);
   let c = dados.cabecalho;
   c.mes = String(hoje.getMonth() + 1).padStart(2, '0') + '/' + hoje.getFullYear();
+  c.kmInicial = '';
   dados.cabecalho = c;
   dados.viagens = [];
   dados.abastecimentos = [];
@@ -319,31 +353,74 @@ function mostrar() {
     ? dados.arquivo.map((m,i) => '<option value="' + i + '">' + m.mes + ' - ' + m.viagens.length + ' viagens</option>').join('')
     : '<option value="">Nenhum mês arquivado ainda</option>';
 }
+function tabelaHistorico(lista, linhas, comAno) {
+  let html = '<table><tr><th style="width:22%">DATA</th><th>HISTÓRICO</th><th style="width:24%">VALOR</th></tr>';
+  for (let i = 0; i < linhas; i++) {
+    let d = lista[i];
+    html += '<tr><td class="c">' + (d ? (comAno ? dataCurtaAno(d.data) : dataCurta(d.data)) : '') + '</td>' +
+      '<td>' + (d ? d.descricao : '') + '</td>' +
+      '<td class="r">' + (d ? numero(d.valor) : '') + '</td></tr>';
+  }
+  return html + '</table>';
+}
 function gerarFichaDe(cab, viagens, abastecimentos, despesas) {
-  let ms = mediasDe(abastecimentos);
+  let diesel = abastecimentos.filter(a => a.tipo === 'Diesel');
+  let arla = abastecimentos.filter(a => a.tipo === 'ARLA');
+  let listaDespesas = despesas.filter(d => d.tipo === 'Despesa');
+  let listaVales = despesas.filter(d => d.tipo === 'Vale');
   let html = '';
-  html += '<h2>FICHA DE ACERTO - FRENTE</h2>';
-  html += '<p><b>Motorista:</b> ' + (cab.motorista || '') + '<br>';
-  html += '<b>Empresa:</b> ' + (cab.empresa || '') + ' &nbsp; <b>Placa:</b> ' + (cab.placa || '') + ' &nbsp; <b>Mês:</b> ' + (cab.mes || '') + '</p>';
-  html += '<table><tr><th>Data</th><th>Embarcador</th><th>CT-e</th><th>Origem</th><th>Destino</th><th>Frete</th><th>Pedágio</th><th>Estadia</th></tr>';
-  viagens.forEach(v => {
-    html += '<tr><td>' + dataBR(v.data) + '</td><td>' + v.emb + '</td><td>' + v.cte + '</td><td>' + v.origem + '</td><td>' + v.destino + '</td><td>' + moeda(v.frete) + '</td><td>' + moeda(v.pedagio) + '</td><td>' + horas(v.chegada, v.saida) + '</td></tr>';
-  });
-  html += '<tr><td colspan="5"><b>TOTAL</b></td><td><b>' + moeda(viagens.reduce((s,v) => s + v.frete, 0)) + '</b></td><td><b>' + moeda(viagens.reduce((s,v) => s + v.pedagio, 0)) + '</b></td><td></td></tr></table>';
-  html += '<h3>Despesas e vales</h3>';
-  html += '<table><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Valor</th></tr>';
-  despesas.forEach(d => {
-    html += '<tr><td>' + dataBR(d.data) + '</td><td>' + d.tipo + '</td><td>' + (d.descricao || '-') + '</td><td>' + moeda(d.valor) + '</td></tr>';
-  });
-  html += '<tr><td colspan="3"><b>TOTAL DESPESAS</b></td><td><b>' + moeda(despesas.filter(d => d.tipo === 'Despesa').reduce((s,d) => s + d.valor, 0)) + '</b></td></tr>';
-  html += '<tr><td colspan="3"><b>TOTAL VALES</b></td><td><b>' + moeda(despesas.filter(d => d.tipo === 'Vale').reduce((s,d) => s + d.valor, 0)) + '</b></td></tr></table>';
-  html += '<h2 style="page-break-before:always">FICHA DE ACERTO - VERSO</h2>';
-  html += '<table><tr><th>Data</th><th>Tipo</th><th>Posto</th><th>Nota</th><th>Valor nota</th><th>Litros</th><th>Km</th><th>Média</th></tr>';
-  abastecimentos.forEach((a,i) => {
-    html += '<tr><td>' + dataBR(a.data) + '</td><td>' + a.tipo + '</td><td>' + a.posto + '</td><td>' + a.nota + '</td><td>' + moeda(a.valor) + '</td><td>' + a.litros + '</td><td>' + a.km + '</td><td>' + ms[i] + '</td></tr>';
-  });
-  html += '<tr><td colspan="5"><b>TOTAL DIESEL</b></td><td><b>' + abastecimentos.filter(a => a.tipo === 'Diesel').reduce((s,a) => s + a.litros, 0).toFixed(2).replace('.', ',') + ' L</b></td><td colspan="2"></td></tr>';
-  html += '<tr><td colspan="5"><b>TOTAL ARLA</b></td><td><b>' + abastecimentos.filter(a => a.tipo === 'ARLA').reduce((s,a) => s + a.litros, 0).toFixed(2).replace('.', ',') + ' L</b></td><td colspan="2"></td></tr></table>';
+
+  /* FRENTE */
+  html += '<div class="pagina">';
+  html += '<div class="dlTopo"><div class="dlLogo">DL<small>TRANSPORTES</small></div><div class="dlDados">';
+  html += '<div class="linha"><span>Motorista</span><span class="preenchido">' + (cab.motorista || '') + '</span></div>';
+  html += '<div class="linha"><span>Placa Cavalo</span><span class="preenchido">' + (cab.placa || '') + '</span><span>Placa Carreta</span><span class="preenchido">' + (cab.placaCarreta || '') + '</span></div>';
+  html += '</div></div>';
+  html += '<table><tr><th style="width:8%">DATA</th><th style="width:24%">NOME DO EMBARCADOR</th><th style="width:10%">CTE</th><th>DE &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; PARA</th><th style="width:15%">VALOR FRETE</th></tr>';
+  let linhasViagem = Math.max(17, viagens.length);
+  for (let i = 0; i < linhasViagem; i++) {
+    let v = viagens[i];
+    html += '<tr><td class="c">' + (v ? dataCurta(v.data) : '') + '</td>' +
+      '<td>' + (v ? v.emb : '') + '</td>' +
+      '<td class="c">' + (v ? v.cte : '') + '</td>' +
+      '<td>' + (v ? v.origem + ' / ' + v.destino : '<span style="display:block;text-align:center">/</span>') + '</td>' +
+      '<td class="r">' + (v ? numero(v.frete) + (v.pedagio ? '<br>Ped. ' + numero(v.pedagio) : '') : '') + '</td></tr>';
+  }
+  html += '</table>';
+  html += '<h3>DESPESAS</h3><div class="lado">' +
+    tabelaHistorico(listaDespesas.slice(0, 8), 8, true) +
+    tabelaHistorico(listaDespesas.slice(8, 16), 8, true) + '</div>';
+  html += '<h3>VALES</h3><div class="lado">' +
+    tabelaHistorico(listaVales.slice(0, 5), 5, false) +
+    tabelaHistorico(listaVales.slice(5, 10), 5, false) + '</div>';
+  html += '</div>';
+
+  /* VERSO */
+  html += '<div class="pagina">';
+  html += '<div class="kmInicial"><h3 class="esq">ABASTECIMENTO CAVALO (Óleo Diesel)</h3><span>KM INICIAL:</span><div class="caixa">' + (cab.kmInicial || '') + '</div></div>';
+  html += '<table><tr><th style="width:13%">DATA</th><th>POSTO</th><th style="width:14%">LITROS</th><th style="width:20%">KM VELOCÍMETRO</th></tr>';
+  let linhasDiesel = Math.max(28, diesel.length);
+  for (let i = 0; i < linhasDiesel; i++) {
+    let a = diesel[i];
+    html += '<tr><td class="c">' + (a ? dataCurtaAno(a.data) : '') + '</td>' +
+      '<td>' + (a ? a.posto : '') + '</td>' +
+      '<td class="r">' + (a ? numero(a.litros) : '') + '</td>' +
+      '<td class="c">' + (a ? a.km : '') + '</td></tr>';
+  }
+  html += '</table>';
+  html += '<h3 class="esq" style="margin-top:14px">ABASTECIMENTO ARLA</h3>';
+  html += '<table><tr><th style="width:9%">DATA</th><th style="width:15%">Nº NOTA FISCAL</th><th style="width:22%">POSTO</th><th style="width:11%">LITROS</th><th style="width:16%">KM VELOCÍMETRO</th><th>OBSERVAÇÕES</th></tr>';
+  let linhasArla = Math.max(13, arla.length);
+  for (let i = 0; i < linhasArla; i++) {
+    let a = arla[i];
+    html += '<tr><td class="c">' + (a ? dataCurta(a.data) : '') + '</td>' +
+      '<td class="c">' + (a ? a.nota : '') + '</td>' +
+      '<td>' + (a ? a.posto : '') + '</td>' +
+      '<td class="r">' + (a ? numero(a.litros) : '') + '</td>' +
+      '<td class="c">' + (a ? a.km : '') + '</td><td></td></tr>';
+  }
+  html += '</table></div>';
+
   $('ficha').innerHTML = html;
   $('ficha').style.display = 'block';
   $('ficha').scrollIntoView();
