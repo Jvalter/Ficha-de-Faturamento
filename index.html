@@ -72,6 +72,11 @@ th,td{border:1.5px solid #000;padding:2px 4px;height:21px;vertical-align:middle;
 th{font-size:11px;text-align:center}
 td.c{text-align:center}
 td.r{text-align:right}
+/* Barra do DE / PARA sempre centralizada, alinhada em todas as linhas */
+.rota{display:flex;align-items:center;width:100%}
+.rota .de{flex:1;text-align:right}
+.rota .barra{width:20px;text-align:center;flex-shrink:0}
+.rota .para{flex:1;text-align:left}
 .lado{display:flex;gap:10px}
 .lado>table{flex:1}
 .kmInicial{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:4px}
@@ -582,14 +587,16 @@ function gerarFichaDe(cab, viagensBrutas, abastecimentosBrutos, despesasBrutas) 
   html += '<div class="linha"><span>Motorista</span><span class="preenchido">' + (cab.motorista || '') + '</span></div>';
   html += '<div class="linha"><span>Placa Cavalo</span><span class="preenchido">' + (cab.placa || '') + '</span><span>Placa Carreta</span><span class="preenchido">' + (cab.placaCarreta || '') + '</span></div>';
   html += '</div></div>';
-  html += '<table><tr><th style="width:8%">DATA</th><th style="width:24%">NOME DO EMBARCADOR</th><th style="width:10%">CTE</th><th>DE &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; PARA</th><th style="width:15%">VALOR FRETE</th></tr>';
+  html += '<table><tr><th style="width:8%">DATA</th><th style="width:24%">NOME DO EMBARCADOR</th><th style="width:10%">CTE</th>' +
+    '<th><div class="rota"><span class="de">DE</span><span class="barra"></span><span class="para">PARA</span></div></th>' +
+    '<th style="width:15%">VALOR FRETE</th></tr>';
   let linhasViagem = Math.max(17, viagens.length);
   for (let i = 0; i < linhasViagem; i++) {
     let v = viagens[i];
     html += '<tr><td class="c">' + (v ? dataCurta(v.data) : '') + '</td>' +
       '<td>' + (v ? v.emb : '') + '</td>' +
       '<td class="c">' + (v ? v.cte : '') + '</td>' +
-      '<td>' + (v ? v.origem + ' / ' + v.destino : '<span style="display:block;text-align:center">/</span>') + '</td>' +
+      '<td><div class="rota"><span class="de">' + (v ? v.origem : '') + '</span><span class="barra">/</span><span class="para">' + (v ? v.destino : '') + '</span></div></td>' +
       '<td class="r">' + (v ? numero(v.frete) + (v.pedagio ? '<br>Ped. ' + numero(v.pedagio) : '') : '') + '</td></tr>';
   }
   html += '</table>';
