@@ -219,12 +219,28 @@ function apagar(tipo, i) {
   if (confirm('Excluir este lançamento?')) { dados[tipo].splice(i, 1); salvar(); }
 }
 function novoMes() {
-  if (confirm('Apagar os lançamentos e começar outro mês?')) {
-    let c = dados.cabecalho;
-    dados = {cabecalho:c, viagens:[], abastecimentos:[], despesas:[]};
-    salvar();
-    $('ficha').style.display = 'none';
+  let mesTxt = ($('mes').value || '').trim();
+  let partes = mesTxt.split('/');
+  if (partes.length !== 2 || !partes[0] || !partes[1]) {
+    alert('Preencha o Mês/Ano nos Dados do mês primeiro. Ex.: 12/2026');
+    return;
   }
+  let mesLancado = Number(partes[1]) * 12 + Number(partes[0]);
+  let hoje = new Date();
+  let mesHoje = hoje.getFullYear() * 12 + (hoje.getMonth() + 1);
+  if (mesHoje <= mesLancado) {
+    alert('Ainda estamos em ' + mesTxt + '.\n\nFinalize o mês atual primeiro: gere a ficha e salve em PDF.\n\nSó vai liberar começar um novo mês quando virar o mês seguinte.');
+    return;
+  }
+  if (!confirm('O mês ' + mesTxt + ' já virou.\n\nVocê já gerou a ficha e salvou em PDF?')) return;
+  if (!confirm('Tem certeza? Isso apaga todos os lançamentos de ' + mesTxt + '.')) return;
+  let c = dados.cabecalho;
+  c.mes = String(hoje.getMonth() + 1).padStart(2, '0') + '/' + hoje.getFullYear();
+  dados = {cabecalho:c, viagens:[], abastecimentos:[], despesas:[]};
+  salvar();
+  carregarCabecalho();
+  $('ficha').style.display = 'none';
+  alert('Novo mês iniciado: ' + c.mes);
 }
 function medias() {
   let ultimo = null;
