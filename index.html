@@ -97,21 +97,23 @@ td.r{text-align:right}
 <body>
 
 <!-- ===== TELA DE LOGIN ===== -->
-<!-- form de verdade: apertar Enter no teclado tambem entra -->
+<!-- Sem form de proposito: com form, o "Fazer login" do Google
+     preenchia e ja enviava sozinho. Assim ele so preenche,
+     e quem entra e a pessoa tocando no botao Entrar -->
 <div id="telaLogin">
-  <form class="caixa" onsubmit="entrar();return false">
+  <div class="caixa">
     <h1>Ficha de Acerto</h1>
     <p>Entre com seu e-mail e senha</p>
     <label>E-mail</label>
     <input id="loginEmail" type="email" autocomplete="email">
     <label>Senha</label>
     <input id="loginSenha" type="password" autocomplete="current-password">
-    <button type="submit">Entrar</button>
-    <button type="button" class="sec" onclick="criarConta()">Criar conta</button>
+    <button onclick="entrar()">Entrar</button>
+    <button class="sec" onclick="criarConta()">Criar conta</button>
     <a class="linkSenha" href="#" onclick="recuperarSenha();return false">Esqueci minha senha</a>
     <div id="erroLogin"></div>
-    <div id="versaoLogin">Versão 5</div>
-  </form>
+    <div id="versaoLogin">Versão 6</div>
+  </div>
 </div>
 
 <!-- ===== TOPO E MENU DE ABAS ===== -->
@@ -438,6 +440,7 @@ function erroAmigavel(e) {
 }
 async function entrar() {
   let email = $('loginEmail').value.trim();
+  if (!email) { $('erroLogin').textContent = 'Digite seu e-mail.'; return; }
   /* Sessao lembrada do mesmo e-mail: o botao so libera a entrada */
   if (usuario && email.toLowerCase() === usuario.email.toLowerCase()) {
     liberado = true;
@@ -515,6 +518,13 @@ document.addEventListener('visibilitychange', () => {
 });
 /* Voltou do cache de memoria do navegador: trava na hora */
 window.addEventListener('pageshow', (e) => { if (e.persisted) travar(); });
+/* Enter no teclado entra, mas o preenchimento automatico
+   do Google nao envia sozinho */
+['loginEmail','loginSenha'].forEach(id => {
+  $(id).addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') entrar();
+  });
+});
 
 /* ===== TROCA DE ABA ===== */
 function aba(nome) {
@@ -912,9 +922,10 @@ mostrar();
 </script>
 </body>
 </html>
-<!-- Ficha de Acerto - Versao 5
+<!-- Ficha de Acerto - Versao 6
      Atualizacoes ate aqui: barra DE/PARA centralizada, sincronizacao
      offline e entre aparelhos, media do resumo corrigida, abastecimento
      no mesmo dia por km, mes invalido barrado, texto com simbolos tratado,
      Enter no login, edicao de viagens, abastecimentos, despesas e vales,
-     login esperando o toque em Entrar e trava ao sair do app -->
+     login esperando o toque em Entrar, trava ao sair do app e login
+     sem envio automatico do Google -->
