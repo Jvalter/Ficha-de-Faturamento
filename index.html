@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ficha de Acerto</title>
+<style>
+body{font-family:Arial,sans-serif;margin:0;background:#eef2ee;color:#222}
+header{background:#176b3a;color:#fff;padding:16px;text-align:center}
+main{max-width:900px;margin:auto;padding:12px}
+section{background:#fff;border-radius:12px;padding:14px;margin:12px 0}
+h2{margin:4px 0 12px;color:#176b3a}
+label{display:block;font-size:13px;margin-top:8px}
+input,select{width:100%;box-sizing:border-box;padding:11px;border:1px solid #bbb;border-radius:8px;font-size:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{width:100%;padding:14px;margin-top:12px;border:0;border-radius:10px;background:#176b3a;color:#fff;font-size:16px;font-weight:bold}
+button.sec{background:#555}
+.item{border-bottom:1px solid #ddd;padding:8px 0;font-size:14px}
+.total{font-size:18px;font-weight:bold;color:#176b3a;margin-top:10px}
+#ficha{background:#fff;padding:16px;display:none}
+table{width:100%;border-collapse:collapse;font-size:12px;margin:10px 0}
+th,td{border:1px solid #333;padding:5px;text-align:left}
+@media print{body>*{display:none}#ficha{display:block!important}}
+</style>
+</head>
+<body>
+<header><h1>Ficha de Acerto</h1><p>Preencha durante o mês e gere a ficha no fim</p></header>
+<main>
+<section>
+<h2>Dados do mês</h2>
+<div class="grid">
+<div><label>Motorista</label><input id="motorista"></div>
+<div><label>Empresa</label><input id="empresa"></div>
+<div><label>Placa cavalo</label><input id="placa"></div>
+<div><label>Mês/Ano</label><input id="mes" placeholder="12/2026"></div>
+</div>
+</section>
+
+<section>
+<h2>Nova viagem</h2>
+<div class="grid">
+<div><label>Data</label><input id="vData" type="date"></div>
+<div><label>CT-e</label><input id="vCte"></div>
+<div><label>Embarcador</label><input id="vEmb"></div>
+<div><label>Origem</label><input id="vOrigem"></div>
+<div><label>Destino</label><input id="vDestino"></div>
+<div><label>Valor do frete</label><input id="vFrete" type="number" step="0.01"></div>
+<div><label>Pedágio</label><input id="vPedagio" type="number" step="0.01"></div>
+<div><label>Chegada estadia</label><input id="vChegada" type="datetime-local"></div>
+<div><label>Saída estadia</label><input id="vSaida" type="datetime-local"></div>
+</div>
+<button onclick="addViagem()">Adicionar viagem</button>
+<div id="listaViagens"></div>
+<div class="total" id="totalViagens"></div>
+</section>
+
+<section>
+<h2>Novo abastecimento</h2>
+<div class="grid">
+<div><label>Tipo</label><select id="aTipo"><option>Diesel</option><option>ARLA</option></select></div>
+<div><label>Data</label><input id="aData" type="date"></div>
+<div><label>Posto</label><input id="aPosto"></div>
+<div><label>Litros</label><input id="aLitros" type="number" step="0.01"></div>
+<div><label>Km velocímetro</label><input id="aKm" type="number"></div>
+<div><label>Nº nota fiscal</label><input id="aNota"></div>
+<div><label>Valor da nota</label><input id="aValor" type="number" step="0.01"></div>
+</div>
+<button onclick="addAbastecimento()">Adicionar abastecimento</button>
+<div id="listaAbastecimentos"></div>
+<div class="total" id="totalAbastecimentos"></div>
+</section>
+
+<section>
+<h2>Despesa ou vale</h2>
+<div class="grid">
+<div><label>Tipo</label><select id="dTipo"><option>Despesa</option><option>Vale</option></select></div>
+<div><label>Data</label><input id="dData" type="date"></div>
+<div><label>Descrição</label><input id="dDescricao" placeholder="Ex.: alimentação, borracharia"></div>
+<div><label>Valor</label><input id="dValor" type="number" step="0.01"></div>
+</div>
+<button onclick="addDespesa()">Adicionar</button>
+<div id="listaDespesas"></div>
+<div class="total" id="totalDespesas"></div>
+</section>
+
+<button onclick="gerarFicha()">Gerar ficha frente e verso</button>
+<button class="sec" onclick="window.print()">Imprimir / salvar em PDF</button>
+<button class="sec" onclick="if(confirm('Apagar tudo e começar outro mês?')){localStorage.removeItem('ficha');location.reload()}">Começar novo mês</button>
+</main>
+<div id="ficha"></div>
+
+<script>
+let dados=JSON.parse(localStorage.getItem('ficha')||'{"viagens":[],"abastecimentos":[],"despesas":[]}');
+const $=id=>document.getElementById(id);
+const moeda=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const dataBR=d=>d?d.split('-').reverse().join('/'):'';
+function salvar(){localStorage.setItem('ficha',JSON.stringify(dados));mostrar()}
+function horas(a,b){if(!a||!b)return '';let h=(new Date(b)-new Date(a))/36e5;return h>0?h.toFixed(1).replace('.',',')+' h':''}
+function addViagem(){dados.viagens.push({data:$('vData').value,cte:$('vCte').value,emb:$('vEmb').value,origem:$('vOrigem').value,destino:$('vDestino').value,frete:+$('vFrete').value||0,pedagio:+$('vPedagio').value||0,chegada:$('vChegada').value,saida:$('vSaida').value});salvar()}
+function addAbastecimento(){dados.abastecimentos.push({tipo:$('aTipo').value,data:$('aData').value,posto:$('aPosto').value,litros:+$('aLitros').value||0,km:+$('aKm').value||0,nota:$('aNota').value,valor:+$('aValor').value||0});salvar()}
+function addDespesa(){dados.despesas.push({tipo:$('dTipo').value,data:$('dData').value,descricao:$('dDescricao').value,valor:+$('dValor').value||0});salvar()}
+function medias(){let ultimo=null;return dados.abastecimentos.map(a=>{let m='';if(a.tipo==='Diesel'&&ultimo&&a.km>ultimo&&a.litros>0)m=((a.km-ultimo)/a.litros).toFixed(2).replace('.',',');if(a.tipo==='Diesel'&&a.km)ultimo=a.km;return m})}
+function mostrar(){
+ $('listaViagens').innerHTML=dados.viagens.map(v=>`<div class="item">${dataBR(v.data)} - ${v.origem} → ${v.destino} - Frete ${moeda(v.frete)} - Estadia ${horas(v.chegada,v.saida)}</div>`).join('');
+ $('totalViagens').textContent='Total fretes: '+moeda(dados.viagens.reduce((s,v)=>s+v.frete,0))+' | Pedágios: '+moeda(dados.viagens.reduce((s,v)=>s+v.pedagio,0));
+ let ms=medias();
+ $('listaAbastecimentos').innerHTML=dados.abastecimentos.map((a,i)=>`<div class="item">${dataBR(a.data)} - ${a.tipo} - ${a.posto} - ${a.litros} L - Km ${a.km} - Média ${ms[i]||'-'}</div>`).join('');
+ let diesel=dados.abastecimentos.filter(a=>a.tipo==='Diesel');
+ let kmRodado=diesel.length>1?diesel[diesel.length-1].km-diesel[0].km:0;
+ let litros=diesel.reduce((s,a)=>s+a.litros,0);
+ $('totalAbastecimentos').textContent='Diesel: '+litros.toFixed(2)+' L | Média do mês: '+(kmRodado&&litros?(kmRodado/litros).toFixed(2).replace('.',',')+' km/L':'-');
+ $('listaDespesas').innerHTML=dados.despesas.map(d=>`<div class="item">${dataBR(d.data)} - ${d.tipo} - ${d.descricao} - ${moeda(d.valor)}</div>`).join('');
+ $('totalDespesas').textContent='Despesas: '+moeda(dados.despesas.filter(d=>d.tipo==='Despesa').reduce((s,d)=>s+d.valor,0))+' | Vales: '+moeda(dados.despesas.filter(d=>d.tipo==='Vale').reduce((s,d)=>s+d.valor,0));
+}
+function gerarFicha(){
+ let ms=medias();
+ $('ficha').style.display='block';
+ $('ficha').innerHTML=`<h2>FICHA DE ACERTO - FRENTE</h2>
+ <p><b>Motorista:</b> ${$('motorista').value} &nbsp; <b>Empresa:</b> ${$('empresa').value} &nbsp; <b>Placa:</b> ${$('placa').value} &nbsp; <b>Mês:</b> ${$('mes').value}</p>
+ <table><tr><th>Data</th><th>Embarcador</th><th>CT-e</th><th>Origem</th><th>Destino</th><th>Frete</th><th>Pedágio</th><th>Estadia</th></tr>
+ ${dados.viagens.map(v=>`<tr><td>${dataBR(v.data)}</td><td>${v.emb}</td><td>${v.cte}</td><td>${v.origem}</td><td>${v.destino}</td><td>${moeda(v.frete)}</td><td>${moeda(v.pedagio)}</td><td>${horas(v.chegada,v.saida)}</td></tr>`).join('')}</table>
+ <h3>Despesas e vales</h3>
+ <table><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Valor</th></tr>
+ ${dados.despesas.map(d=>`<tr><td>${dataBR(d.data)}</td><td>${d.tipo}</td><td>${d.descricao}</td><td>${moeda(d.valor)}</td></tr>`).join('')}</table>
+ <h2 style="page-break-before:always">FICHA DE ACERTO - VERSO</h2>
+ <table><tr><th>Data</th><th>Tipo</th><th>Posto</th><th>Nota</th><th>Valor nota</th><th>Litros</th><th>Km</th><th>Média</th></tr>
+ ${dados.abastecimentos.map((a,i)=>`<tr><td>${dataBR(a.data)}</td><td>${a.tipo}</td><td>${a.posto}</td><td>${a.nota}</td><td>${moeda(a.valor)}</td><td>${a.litros}</td><td>${a.km}</td><td>${ms[i]}</td></tr>`).join('')}</table>`;
+ $('ficha').scrollIntoView();
+}
+mostrar();
+</script>
+</body>
+</html>
