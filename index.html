@@ -94,53 +94,160 @@ th,td{border:1px solid #333;padding:3px;text-align:left;word-break:break-word}
 <div id="ficha"></div>
 
 <script>
-let dados=JSON.parse(localStorage.getItem('ficha')||'{"cabecalho":{},"viagens":[],"abastecimentos":[],"despesas":[]}');
-if(!dados.cabecalho)dados.cabecalho={};
-const $=id=>document.getElementById(id);
-const moeda=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const dataBR=d=>d?d.split('-').reverse().join('/'):'';
-function salvar(){localStorage.setItem('ficha',JSON.stringify(dados));mostrar()}
-function salvarCabecalho(){dados.cabecalho={motorista:$('motorista').value,empresa:$('empresa').value,placa:$('placa').value,mes:$('mes').value};localStorage.setItem('ficha',JSON.stringify(dados))}
-function carregarCabecalho(){$('motorista').value=dados.cabecalho.motorista||'';$('empresa').value=dados.cabecalho.empresa||'';$('placa').value=dados.cabecalho.placa||'';$('mes').value=dados.cabecalho.mes||''}
-function horas(a,b){if(!a||!b)return '';let h=(new Date(b)-new Date(a))/36e5;return h>0?h.toFixed(1).replace('.',',')+' h':''}
-function addViagem(){dados.viagens.push({data:$('vData').value,[STRIPPED]
-function addAbastecimento(){dados.abastecimentos.push({tipo:$('aTipo').value,data:$('aData').value,[STRIPPED]
-function addDespesa(){dados.despesas.push({tipo:$('dTipo').value,data:$('dData').value,[STRIPPED]
-function apagar(tipo,i){if(confirm('Excluir este lançamento?')){dados[tipo].splice(i,1);salvar()}}
-function novoMes(){if(confirm('Apagar os lançamentos e começar outro mês?')){let c=dados.cabecalho;dados={cabecalho:c,viagens:[],abastecimentos:[],despesas:[]};salvar();$('ficha').style.display='none'}}
-function medias(){let ultimo=null;return dados.abastecimentos.map(a=>{let m='';if(a.tipo==='Diesel'&&ultimo&&a.km>ultimo&&a.litros>0)m=((a.km-ultimo)/a.litros).toFixed(2).replace('.',',');if(a.tipo==='Diesel'&&a.km)ultimo=a.km;return m})}
-function mostrar(){
- $('listaViagens').innerHTML=dados.viagens.map((v,i)=>`<div class="item">${dataBR(v.data)} - ${v.origem} → ${v.destino} - Frete ${moeda(v.frete)} - Estadia ${horas(v.chegada,v.saida)}<button class="del" onclick="apagar('viagens',${i})">Excluir</button></div>`).join('');
- $('totalViagens').textContent='Total fretes: '+moeda(dados.viagens.reduce((s,v)=>s+v.frete,0))+' | Pedágios: '+moeda(dados.viagens.reduce((s,v)=>s+v.pedagio,0));
- let ms=medias();
- $('listaAbastecimentos').innerHTML=dados.abastecimentos.map((a,i)=>`<div class="item">${dataBR(a.data)} - ${a.tipo} - ${a.posto} - ${a.litros} L - Km ${a.km} - Média ${ms[i]||'-'}<button class="del" onclick="apagar('abastecimentos',${i})">Excluir</button></div>`).join('');
- let diesel=dados.abastecimentos.filter(a=>a.tipo==='Diesel');
- let kmRodado=diesel.length>1?diesel[diesel.length-1].km-diesel[0].km:0;
- let litros=diesel.reduce((s,a)=>s+a.litros,0);
- $('totalAbastecimentos').textContent='Diesel: '+litros.toFixed(2).replace('.',',')+' L | Média do mês: '+(kmRodado&&litros?(kmRodado/litros).toFixed(2).replace('.',',')+' km/L':'-');
- $('listaDespesas').innerHTML=dados.despesas.map((d,i)=>`<div class="item">${dataBR(d.data)} - ${d.tipo} - ${d.descricao} - ${moeda(d.valor)}<button class="del" onclick="apagar('despesas',${i})">Excluir</button></div>`).join('');
- $('totalDespesas').textContent='Despesas: '+moeda(dados.despesas.filter(d=>d.tipo==='Despesa').reduce((s,d)=>s+d.valor,0))+' | Vales: '+moeda(dados.despesas.filter(d=>d.tipo==='Vale').reduce((s,d)=>s+d.valor,0));
+let dados = JSON.parse(localStorage.getItem('ficha') || '{"cabecalho":{},"viagens":[],"abastecimentos":[],"despesas":[]}');
+if (!dados.cabecalho) dados.cabecalho = {};
+const $ = id => document.getElementById(id);
+const moeda = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+const dataBR = d => d ? d.split('-').reverse().join('/') : '';
+
+function salvar() {
+  localStorage.setItem('ficha', JSON.stringify(dados));
+  mostrar();
 }
-function gerarFicha(){
- salvarCabecalho();
- let ms=medias();
- $('ficha').style.display='block';
- $('ficha').innerHTML=`<h2>FICHA DE ACERTO - FRENTE</h2>
- <p><b>Motorista:</b> ${$('motorista').value}<br><b>Empresa:</b> ${$('empresa').value} &nbsp; <b>Placa:</b> ${$('placa').value} &nbsp; <b>Mês:</b> ${$('mes').value}</p>
- <table><tr><th>Data</th><th>Embarcador</th><th>CT-e</th><th>Origem</th><th>Destino</th><th>Frete</th><th>Pedágio</th><th>Estadia</th></tr>
- ${dados.viagens.map(v=>`<tr><td>${dataBR(v.data)}</td><td>${v.emb}</td><td>${v.cte}</td><td>${v.origem}</td><td>${v.destino}</td><td>${moeda(v.frete)}</td><td>${moeda(v.pedagio)}</td><td>${horas(v.chegada,v.saida)}</td></tr>`).join('')}
- <tr><td colspan="5"><b>TOTAL</b></td><td><b>${moeda(dados.viagens.reduce((s,v)=>s+v.frete,0))}</b></td><td><b>${moeda(dados.viagens.reduce((s,v)=>s+v.pedagio,0))}</b></td><td></td></tr></table>
- <h3>Despesas e vales</h3>
- <table><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Valor</th></tr>
- ${dados.despesas.map(d=>`<tr><td>${dataBR(d.data)}</td><td>${d.tipo}</td><td>${d.descricao}</td><td>${moeda(d.valor)}</td></tr>`).join('')}
- <tr><td colspan="3"><b>TOTAL DESPESAS</b></td><td><b>${moeda(dados.despesas.filter(d=>d.tipo==='Despesa').reduce((s,d)=>s+d.valor,0))}</b></td></tr>
- <tr><td colspan="3"><b>TOTAL VALES</b></td><td><b>${moeda(dados.despesas.filter(d=>d.tipo==='Vale').reduce((s,d)=>s+d.valor,0))}</b></td></tr></table>
- <h2 style="page-break-before:always">FICHA DE ACERTO - VERSO</h2>
- <table><tr><th>Data</th><th>Tipo</th><th>Posto</th><th>Nota</th><th>Valor nota</th><th>Litros</th><th>Km</th><th>Média</th></tr>
- ${dados.abastecimentos.map((a,i)=>`<tr><td>${dataBR(a.data)}</td><td>${a.tipo}</td><td>${a.posto}</td><td>${a.nota}</td><td>${moeda(a.valor)}</td><td>${a.litros}</td><td>${a.km}</td><td>${ms[i]}</td></tr>`).join('')}
- <tr><td colspan="5"><b>TOTAL DIESEL</b></td><td><b>${dados.abastecimentos.filter(a=>a.tipo==='Diesel').reduce((s,a)=>s+a.litros,0).toFixed(2).replace('.',',')} L</b></td><td colspan="2"></td></tr>
- <tr><td colspan="5"><b>TOTAL ARLA</b></td><td><b>${dados.abastecimentos.filter(a=>a.tipo==='ARLA').reduce((s,a)=>s+a.litros,0).toFixed(2).replace('.',',')} L</b></td><td colspan="2"></td></tr></table>`;
- $('ficha').scrollIntoView();
+function salvarCabecalho() {
+  dados.cabecalho = {
+    motorista: $('motorista').value,
+    empresa: $('empresa').value,
+    placa: $('placa').value,
+    mes: $('mes').value
+  };
+  localStorage.setItem('ficha', JSON.stringify(dados));
+}
+function carregarCabecalho() {
+  $('motorista').value = dados.cabecalho.motorista || '';
+  $('empresa').value = dados.cabecalho.empresa || '';
+  $('placa').value = dados.cabecalho.placa || '';
+  $('mes').value = dados.cabecalho.mes || '';
+}
+function horas(a, b) {
+  if (!a || !b) return '';
+  let h = (new Date(b) - new Date(a)) / 36e5;
+  return h > 0 ? h.toFixed(1).replace('.', ',') + ' h' : '';
+}
+function addViagem() {
+  dados.viagens.push({
+    data: $('vData').value,
+    cte: $('vCte').value,
+    emb: $('vEmb').value,
+    origem: $('vOrigem').value,
+    destino: $('vDestino').value,
+    frete: Number($('vFrete').value) || 0,
+    pedagio: Number($('vPedagio').value) || 0,
+    chegada: $('vChegada').value,
+    saida: $('vSaida').value
+  });
+  salvar();
+  alert('Viagem salva!');
+}
+function addAbastecimento() {
+  dados.abastecimentos.push({
+    tipo: $('aTipo').value,
+    data: $('aData').value,
+    posto: $('aPosto').value,
+    litros: Number($('aLitros').value) || 0,
+    km: Number($('aKm').value) || 0,
+    nota: $('aNota').value,
+    valor: Number($('aValor').value) || 0
+  });
+  salvar();
+  alert('Abastecimento salvo!');
+}
+function addDespesa() {
+  dados.despesas.push({
+    tipo: $('dTipo').value,
+    data: $('dData').value,
+    descricao: $('dDescricao').value,
+    valor: Number($('dValor').value) || 0
+  });
+  salvar();
+  alert('Lançamento salvo!');
+}
+function apagar(tipo, i) {
+  if (confirm('Excluir este lançamento?')) {
+    dados[tipo].splice(i, 1);
+    salvar();
+  }
+}
+function novoMes() {
+  if (confirm('Apagar os lançamentos e começar outro mês?')) {
+    let c = dados.cabecalho;
+    dados = {cabecalho:c, viagens:[], abastecimentos:[], despesas:[]};
+    salvar();
+    $('ficha').style.display = 'none';
+  }
+}
+function medias() {
+  let ultimo = null;
+  return dados.abastecimentos.map(a => {
+    let m = '';
+    if (a.tipo === 'Diesel' && ultimo && a.km > ultimo && a.litros > 0) {
+      m = ((a.km - ultimo) / a.litros).toFixed(2).replace('.', ',');
+    }
+    if (a.tipo === 'Diesel' && a.km) ultimo = a.km;
+    return m;
+  });
+}
+function mostrar() {
+  $('listaViagens').innerHTML = dados.viagens.map((v,i) =>
+    '<div class="item">' + dataBR(v.data) + ' - ' + v.origem + ' → ' + v.destino +
+    ' - Frete ' + moeda(v.frete) + ' - Estadia ' + horas(v.chegada, v.saida) +
+    '<button class="del" onclick="apagar(\'viagens\',' + i + ')">Excluir</button></div>'
+  ).join('');
+  $('totalViagens').textContent =
+    'Total fretes: ' + moeda(dados.viagens.reduce((s,v) => s + v.frete, 0)) +
+    ' | Pedágios: ' + moeda(dados.viagens.reduce((s,v) => s + v.pedagio, 0));
+
+  let ms = medias();
+  $('listaAbastecimentos').innerHTML = dados.abastecimentos.map((a,i) =>
+    '<div class="item">' + dataBR(a.data) + ' - ' + a.tipo + ' - ' + a.posto +
+    ' - ' + a.litros + ' L - Km ' + a.km + ' - Média ' + (ms[i] || '-') +
+    '<button class="del" onclick="apagar(\'abastecimentos\',' + i + ')">Excluir</button></div>'
+  ).join('');
+  let diesel = dados.abastecimentos.filter(a => a.tipo === 'Diesel');
+  let kmRodado = diesel.length > 1 ? diesel[diesel.length-1].km - diesel[0].km : 0;
+  let litros = diesel.reduce((s,a) => s + a.litros, 0);
+  $('totalAbastecimentos').textContent =
+    'Diesel: ' + litros.toFixed(2).replace('.', ',') + ' L | Média do mês: ' +
+    (kmRodado && litros ? (kmRodado/litros).toFixed(2).replace('.', ',') + ' km/L' : '-');
+
+  $('listaDespesas').innerHTML = dados.despesas.map((d,i) =>
+    '<div class="item">' + dataBR(d.data) + ' - ' + d.tipo + ' - ' + d.descricao +
+    ' - ' + moeda(d.valor) +
+    '<button class="del" onclick="apagar(\'despesas\',' + i + ')">Excluir</button></div>'
+  ).join('');
+  $('totalDespesas').textContent =
+    'Despesas: ' + moeda(dados.despesas.filter(d => d.tipo === 'Despesa').reduce((s,d) => s + d.valor, 0)) +
+    ' | Vales: ' + moeda(dados.despesas.filter(d => d.tipo === 'Vale').reduce((s,d) => s + d.valor, 0));
+}
+function gerarFicha() {
+  salvarCabecalho();
+  let ms = medias();
+  let html = '';
+  html += '<h2>FICHA DE ACERTO - FRENTE</h2>';
+  html += '<p><b>Motorista:</b> ' + $('motorista').value + '<br>';
+  html += '<b>Empresa:</b> ' + $('empresa').value + ' &nbsp; <b>Placa:</b> ' + $('placa').value + ' &nbsp; <b>Mês:</b> ' + $('mes').value + '</p>';
+  html += '<table><tr><th>Data</th><th>Embarcador</th><th>CT-e</th><th>Origem</th><th>Destino</th><th>Frete</th><th>Pedágio</th><th>Estadia</th></tr>';
+  dados.viagens.forEach(v => {
+    html += '<tr><td>' + dataBR(v.data) + '</td><td>' + v.emb + '</td><td>' + v.cte + '</td><td>' + v.origem + '</td><td>' + v.destino + '</td><td>' + moeda(v.frete) + '</td><td>' + moeda(v.pedagio) + '</td><td>' + horas(v.chegada, v.saida) + '</td></tr>';
+  });
+  html += '<tr><td colspan="5"><b>TOTAL</b></td><td><b>' + moeda(dados.viagens.reduce((s,v) => s + v.frete, 0)) + '</b></td><td><b>' + moeda(dados.viagens.reduce((s,v) => s + v.pedagio, 0)) + '</b></td><td></td></tr></table>';
+  html += '<h3>Despesas e vales</h3>';
+  html += '<table><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Valor</th></tr>';
+  dados.despesas.forEach(d => {
+    html += '<tr><td>' + dataBR(d.data) + '</td><td>' + d.tipo + '</td><td>' + d.descricao + '</td><td>' + moeda(d.valor) + '</td></tr>';
+  });
+  html += '<tr><td colspan="3"><b>TOTAL DESPESAS</b></td><td><b>' + moeda(dados.despesas.filter(d => d.tipo === 'Despesa').reduce((s,d) => s + d.valor, 0)) + '</b></td></tr>';
+  html += '<tr><td colspan="3"><b>TOTAL VALES</b></td><td><b>' + moeda(dados.despesas.filter(d => d.tipo === 'Vale').reduce((s,d) => s + d.valor, 0)) + '</b></td></tr></table>';
+  html += '<h2 style="page-break-before:always">FICHA DE ACERTO - VERSO</h2>';
+  html += '<table><tr><th>Data</th><th>Tipo</th><th>Posto</th><th>Nota</th><th>Valor nota</th><th>Litros</th><th>Km</th><th>Média</th></tr>';
+  dados.abastecimentos.forEach((a,i) => {
+    html += '<tr><td>' + dataBR(a.data) + '</td><td>' + a.tipo + '</td><td>' + a.posto + '</td><td>' + a.nota + '</td><td>' + moeda(a.valor) + '</td><td>' + a.litros + '</td><td>' + a.km + '</td><td>' + ms[i] + '</td></tr>';
+  });
+  html += '<tr><td colspan="5"><b>TOTAL DIESEL</b></td><td><b>' + dados.abastecimentos.filter(a => a.tipo === 'Diesel').reduce((s,a) => s + a.litros, 0).toFixed(2).replace('.', ',') + ' L</b></td><td colspan="2"></td></tr>';
+  html += '<tr><td colspan="5"><b>TOTAL ARLA</b></td><td><b>' + dados.abastecimentos.filter(a => a.tipo === 'ARLA').reduce((s,a) => s + a.litros, 0).toFixed(2).replace('.', ',') + ' L</b></td><td colspan="2"></td></tr></table>';
+  $('ficha').innerHTML = html;
+  $('ficha').style.display = 'block';
+  $('ficha').scrollIntoView();
 }
 carregarCabecalho();
 mostrar();
