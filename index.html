@@ -1,75 +1,78 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<!-- Configuracoes basicas da pagina: acentos e tamanho no celular -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ficha de Acerto</title>
 <style>
-*{box-sizing:border-box}
+/* ===== ESTILO GERAL DO APLICATIVO ===== */
+*{box-sizing:border-box} /* Faz largura incluir borda e espacamento */
 body{font-family:Arial,sans-serif;margin:0;background:#eef2ee;color:#222;overflow-x:hidden;padding-bottom:20px}
-header{background:#176b3a;color:#fff;padding:12px;text-align:center}
+header{background:#176b3a;color:#fff;padding:12px;text-align:center} /* Faixa verde do titulo */
 header h1{margin:0;font-size:22px}
-nav{position:sticky;top:0;z-index:10;display:grid;grid-template-columns:repeat(4,1fr);background:#0f4d28}
+nav{position:sticky;top:0;z-index:10;display:grid;grid-template-columns:repeat(4,1fr);background:#0f4d28} /* Menu de abas grudado no topo */
 nav button{margin:0;padding:13px 2px;background:none;border-radius:0;font-size:14px;color:#cfe8d8}
-nav button.ativo{background:#fff;color:#176b3a}
+nav button.ativo{background:#fff;color:#176b3a} /* Aba selecionada fica branca */
 main{max-width:900px;margin:auto;padding:10px}
-section{background:#fff;border-radius:12px;padding:14px;margin:10px 0}
+section{background:#fff;border-radius:12px;padding:14px;margin:10px 0} /* Cada bloco branco da tela */
 h2{margin:4px 0 10px;color:#176b3a;font-size:20px}
-label{display:block;font-size:13px;margin-top:8px;color:#444}
-label b{color:#c0392b}
+label{display:block;font-size:13px;margin-top:8px;color:#444} /* Nome de cada campo */
+label b{color:#c0392b} /* Asterisco vermelho de campo obrigatorio */
 input,select{min-width:0;width:100%;padding:12px;border:1px solid #bbb;border-radius:8px;font-size:16px;background:#fff}
-input.falta,select.falta{border:2px solid #c0392b;background:#fdf0ef}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+input.falta,select.falta{border:2px solid #c0392b;background:#fdf0ef} /* Campo obrigatorio vazio fica vermelho */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px} /* Campos em duas colunas */
 .grid>*{min-width:0}
 button{width:100%;padding:15px;margin-top:14px;border:0;border-radius:10px;background:#176b3a;color:#fff;font-size:17px;font-weight:bold}
-button.sec{background:#555}
-.aba{display:none}
-.aba.ativa{display:block}
-.resumo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button.sec{background:#555} /* Botao cinza, menos importante */
+.aba{display:none} /* Aba escondida */
+.aba.ativa{display:block} /* So a aba ativa aparece */
+.resumo{display:grid;grid-template-columns:1fr 1fr;gap:8px} /* Caixinhas do resumo do mes */
 .resumo div{background:#e7f3ec;border-radius:10px;padding:10px}
 .resumo small{display:block;color:#555;font-size:12px}
 .resumo b{font-size:17px;color:#176b3a}
-details{margin-top:14px;border-top:1px solid #ddd;padding-top:10px}
+details{margin-top:14px;border-top:1px solid #ddd;padding-top:10px} /* Parte que abre e fecha */
 summary{font-weight:bold;color:#176b3a;padding:8px 0;font-size:16px}
-.cartao{position:relative;background:#f7f7f7;border:1px solid #e0e0e0;border-radius:10px;padding:10px 38px 10px 10px;margin:8px 0;font-size:14px;line-height:1.5}
+.cartao{position:relative;background:#f7f7f7;border:1px solid #e0e0e0;border-radius:10px;padding:10px 38px 10px 10px;margin:8px 0;font-size:14px;line-height:1.5} /* Cada lancamento da lista */
 .cartao b{font-size:15px}
-.duasListas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.duasListas{display:grid;grid-template-columns:1fr 1fr;gap:8px} /* Diesel e ARLA lado a lado */
 .duasListas h3{margin:6px 0;color:#176b3a;font-size:15px;text-align:center}
 .duasListas .cartao{padding:8px 30px 8px 8px;font-size:12px}
 .duasListas .cartao b{font-size:13px}
-.x{position:absolute;top:6px;right:6px;width:28px;height:28px;padding:0;margin:0;background:#c0392b;border-radius:50%;font-size:15px}
+.x{position:absolute;top:6px;right:6px;width:28px;height:28px;padding:0;margin:0;background:#c0392b;border-radius:50%;font-size:15px} /* Botao redondo de excluir */
 
-/* Ficha igual a folha da DL */
-#ficha{display:none;background:#fff;color:#000;padding:8px;overflow-x:auto}
-.pagina{width:794px;max-width:none;margin:0 auto 16px;background:#fff;padding:18px 22px}
+/* ===== ESTILO DA FICHA GERADA, IGUAL A FOLHA DA DL ===== */
+#ficha{display:none;background:#fff;color:#000;padding:8px;overflow-x:auto} /* Ficha escondida ate gerar */
+.pagina{width:794px;max-width:none;margin:0 auto 16px;background:#fff;padding:18px 22px} /* Largura de folha A4 */
 .dlTopo{display:flex;gap:18px;align-items:flex-start;margin-bottom:8px}
 .dlLogo{font-size:44px;font-weight:900;font-style:italic;line-height:.85;letter-spacing:-2px}
 .dlLogo small{display:block;font-size:13px;font-style:normal;letter-spacing:3px;font-weight:bold}
 .dlDados{flex:1;font-size:14px}
 .dlDados .linha{display:flex;gap:6px;align-items:flex-end;margin:10px 0}
-.dlDados .preenchido{flex:1;border-bottom:1px solid #000;padding:0 4px;font-size:15px;min-height:19px}
-.pagina h3{text-align:center;font-size:19px;margin:12px 0 5px;letter-spacing:1px}
-.pagina h3.esq{text-align:left;font-size:17px;margin:0}
+.dlDados .preenchido{flex:1;border-bottom:1px solid #000;padding:0 4px;font-size:15px;min-height:19px} /* Linha pra preencher */
+.pagina h3{text-align:center;font-size:19px;margin:12px 0 5px;letter-spacing:1px} /* DESPESAS e VALES */
+.pagina h3.esq{text-align:left;font-size:17px;margin:0} /* Titulos do verso */
 table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
 th,td{border:1.5px solid #000;padding:2px 4px;height:21px;vertical-align:middle;word-break:break-word}
 th{font-size:11px;text-align:center}
 td.c{text-align:center}
 td.r{text-align:right}
-.lado{display:flex;gap:10px}
+.lado{display:flex;gap:10px} /* Duas tabelinhas lado a lado */
 .lado>table{flex:1}
 .kmInicial{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:4px}
 .kmInicial .caixa{border:1.5px solid #000;width:180px;height:30px;text-align:center;font-size:15px;line-height:30px}
 .kmInicial span{font-size:12px;font-weight:bold}
-@media print{
+@media print{ /* Regras so na hora de imprimir ou salvar PDF */
   @page{size:A4 portrait;margin:6mm}
-  body>*{display:none}
-  #ficha{display:block!important;padding:0;overflow:visible}
-  .pagina{width:auto;margin:0;padding:0;page-break-after:always}
+  body>*{display:none} /* Esconde o aplicativo inteiro */
+  #ficha{display:block!important;padding:0;overflow:visible} /* Mostra so a ficha */
+  .pagina{width:auto;margin:0;padding:0;page-break-after:always} /* Frente numa folha, verso em outra */
   .pagina:last-child{page-break-after:auto}
 }
 </style>
 </head>
 <body>
+<!-- ===== TOPO E MENU DE ABAS ===== -->
 <header><h1>Ficha de Acerto</h1></header>
 <nav>
 <button id="btnViagens" class="ativo" onclick="aba('viagens')">Viagens</button>
@@ -79,6 +82,7 @@ td.r{text-align:right}
 </nav>
 <main>
 
+<!-- ===== RESUMO DO MES E DADOS DO CABECALHO ===== -->
 <section>
 <h2>Resumo do mês</h2>
 <div class="resumo">
@@ -99,6 +103,7 @@ td.r{text-align:right}
 </details>
 </section>
 
+<!-- ===== ABA DE VIAGENS ===== -->
 <div id="viagens" class="aba ativa">
 <section>
 <h2>Nova viagem</h2>
@@ -118,6 +123,7 @@ td.r{text-align:right}
 </section>
 </div>
 
+<!-- ===== ABA DE ABASTECIMENTOS ===== -->
 <div id="abastecimentos" class="aba">
 <section>
 <h2>Novo abastecimento</h2>
@@ -140,6 +146,7 @@ td.r{text-align:right}
 </section>
 </div>
 
+<!-- ===== ABA DE DESPESAS E VALES ===== -->
 <div id="despesas" class="aba">
 <section>
 <h2>Despesa ou vale</h2>
@@ -154,6 +161,7 @@ td.r{text-align:right}
 </section>
 </div>
 
+<!-- ===== ABA DA FICHA E DO HISTORICO ===== -->
 <div id="fichaAba" class="aba">
 <section>
 <h2>Fechar o mês</h2>
@@ -170,29 +178,53 @@ td.r{text-align:right}
 </div>
 
 </main>
+<!-- Aqui dentro o JavaScript monta a ficha da DL -->
 <div id="ficha"></div>
 
 <script>
+/* ===== DADOS SALVOS NO CELULAR ===== */
+/* Le o que ja estava salvo. Se for a primeira vez, comeca vazio */
 let dados = JSON.parse(localStorage.getItem('ficha') || '{"cabecalho":{},"viagens":[],"abastecimentos":[],"despesas":[],"arquivo":[]}');
-if (!dados.cabecalho) dados.cabecalho = {};
-if (!dados.arquivo) dados.arquivo = [];
-const $ = id => document.getElementById(id);
-const moeda = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
-const numero = v => Number(v || 0).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
-const dataBR = d => d ? d.split('-').reverse().join('/') : '';
-const dataCurta = d => d ? d.slice(8,10) + '.' + d.slice(5,7) : '';
-const dataCurtaAno = d => d ? dataCurta(d) + '.' + d.slice(2,4) : '';
+if (!dados.cabecalho) dados.cabecalho = {}; /* Garante que o cabecalho existe */
+if (!dados.arquivo) dados.arquivo = []; /* Garante que o historico existe */
 
+/* ===== AJUDANTES DE FORMATACAO ===== */
+const $ = id => document.getElementById(id); /* Atalho pra pegar um campo pelo id */
+const moeda = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'}); /* 1234.5 vira R$ 1.234,50 */
+const numero = v => Number(v || 0).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}); /* Numero sem o R$, igual a folha */
+const dataBR = d => d ? d.split('-').reverse().join('/') : ''; /* 2026-12-22 vira 22/12/2026 */
+const dataCurta = d => d ? d.slice(8,10) + '.' + d.slice(5,7) : ''; /* 2026-12-22 vira 22.12 */
+const dataCurtaAno = d => d ? dataCurta(d) + '.' + d.slice(2,4) : ''; /* 2026-12-22 vira 22.12.26 */
+
+/* ===== ORDENACAO POR DATA ===== */
+/* Coloca uma lista em ordem de data, da mais antiga pra mais nova.
+   A data guardada e 2026-12-22, entao comparar o texto ja funciona */
+function porData(lista) {
+  return lista.slice().sort((a, b) => (a.data || '').localeCompare(b.data || ''));
+}
+/* Ordena as tres listas do mes atual de uma vez */
+function ordenar() {
+  dados.viagens = porData(dados.viagens);
+  dados.abastecimentos = porData(dados.abastecimentos);
+  dados.despesas = porData(dados.despesas);
+}
+
+/* ===== TROCA DE ABA ===== */
+/* Esconde todas as abas e mostra so a que foi tocada */
 function aba(nome) {
   document.querySelectorAll('.aba').forEach(e => e.classList.remove('ativa'));
   $(nome).classList.add('ativa');
   document.querySelectorAll('nav button').forEach(e => e.classList.remove('ativo'));
   let mapa = {viagens:'btnViagens', abastecimentos:'btnAbastecimentos', despesas:'btnDespesas', fichaAba:'btnFicha'};
   $(mapa[nome]).classList.add('ativo');
-  window.scrollTo(0, 0);
+  window.scrollTo(0, 0); /* Volta pro topo da tela */
 }
-function limpar(ids) { ids.forEach(id => $(id).value = ''); }
-function salvar() { localStorage.setItem('ficha', JSON.stringify(dados)); mostrar(); }
+
+/* ===== SALVAR E CARREGAR ===== */
+function limpar(ids) { ids.forEach(id => $(id).value = ''); } /* Esvazia os campos depois de salvar */
+/* Ordena, grava na memoria do celular e redesenha a tela */
+function salvar() { ordenar(); localStorage.setItem('ficha', JSON.stringify(dados)); mostrar(); }
+/* Grava motorista, placas, mes e km inicial a cada letra digitada */
 function salvarCabecalho() {
   dados.cabecalho = {
     motorista:$('motorista').value, mes:$('mes').value,
@@ -201,6 +233,7 @@ function salvarCabecalho() {
   };
   localStorage.setItem('ficha', JSON.stringify(dados));
 }
+/* Preenche os campos do cabecalho com o que estava salvo */
 function carregarCabecalho() {
   $('motorista').value = dados.cabecalho.motorista || '';
   $('mes').value = dados.cabecalho.mes || '';
@@ -208,11 +241,18 @@ function carregarCabecalho() {
   $('placaCarreta').value = dados.cabecalho.placaCarreta || '';
   $('kmInicial').value = dados.cabecalho.kmInicial || '';
 }
+
+/* ===== CALCULO DA ESTADIA ===== */
+/* Diferenca entre chegada e saida, em horas */
 function horas(a, b) {
   if (!a || !b) return '';
-  let h = (new Date(b) - new Date(a)) / 36e5;
+  let h = (new Date(b) - new Date(a)) / 36e5; /* 36e5 e quantos milissegundos tem 1 hora */
   return h > 0 ? h.toFixed(1).replace('.', ',') + ' h' : '';
 }
+
+/* ===== CONFERENCIA DOS CAMPOS OBRIGATORIOS ===== */
+/* Recebe pares de campo e nome. Marca de vermelho o que faltou,
+   avisa na tela e nao deixa salvar */
 function conferir(campos) {
   let faltando = [];
   campos.forEach(c => {
@@ -223,11 +263,14 @@ function conferir(campos) {
   });
   if (faltando.length) {
     alert('Falta preencher: ' + faltando.join(', '));
-    $(campos.find(c => $(c[0]).classList.contains('falta'))[0]).focus();
+    $(campos.find(c => $(c[0]).classList.contains('falta'))[0]).focus(); /* Pula pro primeiro que faltou */
     return false;
   }
   return true;
 }
+
+/* ===== ADICIONAR LANCAMENTOS ===== */
+/* Salva uma viagem nova na lista */
 function addViagem() {
   if (!conferir([['vData','Data'],['vCte','CT-e'],['vEmb','Embarcador'],['vOrigem','Origem'],['vDestino','Destino'],['vFrete','Valor do frete']])) return;
   dados.viagens.push({
@@ -236,10 +279,11 @@ function addViagem() {
     frete: Number($('vFrete').value) || 0, pedagio: Number($('vPedagio').value) || 0,
     chegada: $('vChegada').value, saida: $('vSaida').value
   });
-  salvar();
-  limpar(['vCte','vEmb','vOrigem','vDestino','vFrete','vPedagio','vChegada','vSaida']);
+  salvar(); /* Salvar ja ordena por data */
+  limpar(['vCte','vEmb','vOrigem','vDestino','vFrete','vPedagio','vChegada','vSaida']); /* Mantem a data pra proxima */
   alert('Viagem salva!');
 }
+/* Salva um abastecimento de diesel ou ARLA */
 function addAbastecimento() {
   if (!conferir([['aTipo','Tipo de combustível'],['aData','Data'],['aPosto','Posto'],['aLitros','Litros'],['aKm','Km']])) return;
   dados.abastecimentos.push({
@@ -251,6 +295,7 @@ function addAbastecimento() {
   limpar(['aPosto','aLitros','aKm','aNota','aValor']);
   alert('Abastecimento salvo!');
 }
+/* Salva uma despesa ou um vale. Historico so e obrigatorio na despesa */
 function addDespesa() {
   let campos = [['dTipo','Tipo'],['dData','Data'],['dValor','Valor']];
   if ($('dTipo').value === 'Despesa') campos.push(['dDescricao','Histórico da despesa']);
@@ -264,9 +309,16 @@ function addDespesa() {
   limpar(['dDescricao','dValor']);
   alert('Lançamento salvo!');
 }
+
+/* ===== EXCLUIR UM LANCAMENTO ===== */
+/* tipo e o nome da lista, i e a posicao nela */
 function apagar(tipo, i) {
   if (confirm('Excluir este lançamento?')) { dados[tipo].splice(i, 1); salvar(); }
 }
+
+/* ===== ARQUIVAR O MES E COMECAR OUTRO ===== */
+/* So libera quando o mes ja virou. Guarda o mes fechado no historico,
+   sem apagar nada, e limpa as listas pro mes novo */
 function novoMes() {
   salvarCabecalho();
   let mesTxt = (dados.cabecalho.mes || '').trim();
@@ -275,27 +327,29 @@ function novoMes() {
     alert('Preencha o Mês/Ano nos Dados do mês primeiro. Ex.: 12/2026');
     return;
   }
+  /* Transforma mes e ano num numero so, pra poder comparar */
   let mesLancado = Number(partes[1]) * 12 + Number(partes[0]);
   let hoje = new Date();
   let mesHoje = hoje.getFullYear() * 12 + (hoje.getMonth() + 1);
-  if (mesHoje <= mesLancado) {
+  if (mesHoje <= mesLancado) { /* Ainda estamos no mesmo mes: bloqueia */
     alert('Ainda estamos em ' + mesTxt + '.\n\nFinalize o mês atual primeiro: gere a ficha e salve em PDF.\n\nSó vai liberar arquivar e começar um novo mês quando virar o mês seguinte.');
     return;
   }
   if (!confirm('Arquivar ' + mesTxt + ' no histórico e começar o mês atual?\n\nNada será apagado, você poderá consultar depois.')) return;
+  ordenar();
   let registro = {
     mes: mesTxt,
-    cabecalho: JSON.parse(JSON.stringify(dados.cabecalho)),
+    cabecalho: JSON.parse(JSON.stringify(dados.cabecalho)), /* Copia, pra nao misturar com o mes novo */
     viagens: dados.viagens,
     abastecimentos: dados.abastecimentos,
     despesas: dados.despesas
   };
   let existe = dados.arquivo.findIndex(m => m.mes === mesTxt);
-  if (existe >= 0) dados.arquivo[existe] = registro;
+  if (existe >= 0) dados.arquivo[existe] = registro; /* Ja tinha esse mes: atualiza */
   else dados.arquivo.push(registro);
   let c = dados.cabecalho;
-  c.mes = String(hoje.getMonth() + 1).padStart(2, '0') + '/' + hoje.getFullYear();
-  c.kmInicial = '';
+  c.mes = String(hoje.getMonth() + 1).padStart(2, '0') + '/' + hoje.getFullYear(); /* Ja poe o mes atual */
+  c.kmInicial = ''; /* KM inicial do mes novo comeca em branco */
   dados.cabecalho = c;
   dados.viagens = [];
   dados.abastecimentos = [];
@@ -305,6 +359,10 @@ function novoMes() {
   $('ficha').style.display = 'none';
   alert(mesTxt + ' arquivado!\nNovo mês iniciado: ' + c.mes);
 }
+
+/* ===== MEDIA DE CONSUMO DO DIESEL ===== */
+/* Pra cada abastecimento, divide o km rodado desde o anterior
+   pelos litros colocados agora */
 function mediasDe(lista) {
   let ultimo = null;
   return lista.map(a => {
@@ -314,8 +372,12 @@ function mediasDe(lista) {
     return m;
   });
 }
+
+/* ===== DESENHAR A TELA ===== */
+/* Atualiza o resumo, as tres listas e a lista de meses arquivados */
 function mostrar() {
   let ms = mediasDe(dados.abastecimentos);
+  /* Resumo: soma de fretes, pedagios, media geral e despesas/vales */
   $('rFretes').textContent = moeda(dados.viagens.reduce((s,v) => s + v.frete, 0));
   $('rPedagios').textContent = moeda(dados.viagens.reduce((s,v) => s + v.pedagio, 0));
   let diesel = dados.abastecimentos.filter(a => a.tipo === 'Diesel');
@@ -324,6 +386,7 @@ function mostrar() {
   $('rMedia').textContent = (kmRodado && litros) ? (kmRodado/litros).toFixed(2).replace('.', ',') + ' km/L' : '-';
   $('rDespesas').textContent = moeda(dados.despesas.filter(d => d.tipo === 'Despesa').reduce((s,d) => s + d.valor, 0)) + ' / ' + moeda(dados.despesas.filter(d => d.tipo === 'Vale').reduce((s,d) => s + d.valor, 0));
 
+  /* Lista de viagens, ja em ordem de data */
   $('qtdViagens').textContent = 'Ver viagens lançadas (' + dados.viagens.length + ')';
   $('listaViagens').innerHTML = dados.viagens.map((v,i) =>
     '<div class="cartao"><button class="x" onclick="apagar(\'viagens\',' + i + ')">×</button>' +
@@ -331,6 +394,8 @@ function mostrar() {
     'Frete ' + moeda(v.frete) + ' | Pedágio ' + moeda(v.pedagio) + ' | Estadia ' + (horas(v.chegada, v.saida) || '-') + '</div>'
   ).join('');
 
+  /* Abastecimentos separados: diesel na esquerda, ARLA na direita.
+     O i continua sendo a posicao na lista geral, pra excluir o certo */
   $('qtdAbastecimentos').textContent = 'Ver abastecimentos lançados (' + dados.abastecimentos.length + ')';
   let cartaoAbast = (a,i) =>
     '<div class="cartao"><button class="x" onclick="apagar(\'abastecimentos\',' + i + ')">×</button>' +
@@ -343,16 +408,22 @@ function mostrar() {
   $('listaDiesel').innerHTML = listaDiesel || '<div class="cartao">Nenhum ainda</div>';
   $('listaArla').innerHTML = listaArla || '<div class="cartao">Nenhum ainda</div>';
 
+  /* Lista de despesas e vales */
   $('qtdDespesas').textContent = 'Ver despesas e vales (' + dados.despesas.length + ')';
   $('listaDespesas').innerHTML = dados.despesas.map((d,i) =>
     '<div class="cartao"><button class="x" onclick="apagar(\'despesas\',' + i + ')">×</button>' +
     '<b>' + dataBR(d.data) + ' - ' + d.tipo + '</b><br>' + (d.descricao || '-') + ' - ' + moeda(d.valor) + '</div>'
   ).join('');
 
+  /* Opcoes do historico de meses arquivados */
   $('historico').innerHTML = dados.arquivo.length
     ? dados.arquivo.map((m,i) => '<option value="' + i + '">' + m.mes + ' - ' + m.viagens.length + ' viagens</option>').join('')
     : '<option value="">Nenhum mês arquivado ainda</option>';
 }
+
+/* ===== MONTAR A FICHA DA DL ===== */
+/* Tabelinha de DATA, HISTORICO e VALOR usada em despesas e vales.
+   Completa com linhas em branco ate dar o numero da folha */
 function tabelaHistorico(lista, linhas, comAno) {
   let html = '<table><tr><th style="width:22%">DATA</th><th>HISTÓRICO</th><th style="width:24%">VALOR</th></tr>';
   for (let i = 0; i < linhas; i++) {
@@ -363,39 +434,47 @@ function tabelaHistorico(lista, linhas, comAno) {
   }
   return html + '</table>';
 }
-function gerarFichaDe(cab, viagens, abastecimentos, despesas) {
+/* Monta frente e verso a partir de qualquer mes: o atual ou um arquivado.
+   Ordena tudo por data antes, pra ficha sair na sequencia */
+function gerarFichaDe(cab, viagensBrutas, abastecimentosBrutos, despesasBrutas) {
+  let viagens = porData(viagensBrutas);
+  let abastecimentos = porData(abastecimentosBrutos);
+  let despesas = porData(despesasBrutas);
   let diesel = abastecimentos.filter(a => a.tipo === 'Diesel');
   let arla = abastecimentos.filter(a => a.tipo === 'ARLA');
   let listaDespesas = despesas.filter(d => d.tipo === 'Despesa');
   let listaVales = despesas.filter(d => d.tipo === 'Vale');
   let html = '';
 
-  /* FRENTE */
+  /* ----- FRENTE: cabecalho DL e tabela de viagens ----- */
   html += '<div class="pagina">';
   html += '<div class="dlTopo"><div class="dlLogo">DL<small>TRANSPORTES</small></div><div class="dlDados">';
   html += '<div class="linha"><span>Motorista</span><span class="preenchido">' + (cab.motorista || '') + '</span></div>';
   html += '<div class="linha"><span>Placa Cavalo</span><span class="preenchido">' + (cab.placa || '') + '</span><span>Placa Carreta</span><span class="preenchido">' + (cab.placaCarreta || '') + '</span></div>';
   html += '</div></div>';
   html += '<table><tr><th style="width:8%">DATA</th><th style="width:24%">NOME DO EMBARCADOR</th><th style="width:10%">CTE</th><th>DE &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; PARA</th><th style="width:15%">VALOR FRETE</th></tr>';
-  let linhasViagem = Math.max(17, viagens.length);
+  let linhasViagem = Math.max(17, viagens.length); /* 17 linhas igual a folha, mais se passar */
   for (let i = 0; i < linhasViagem; i++) {
     let v = viagens[i];
     html += '<tr><td class="c">' + (v ? dataCurta(v.data) : '') + '</td>' +
       '<td>' + (v ? v.emb : '') + '</td>' +
       '<td class="c">' + (v ? v.cte : '') + '</td>' +
       '<td>' + (v ? v.origem + ' / ' + v.destino : '<span style="display:block;text-align:center">/</span>') + '</td>' +
+      /* Pedagio vai embaixo do frete, igual voce escreve a mao */
       '<td class="r">' + (v ? numero(v.frete) + (v.pedagio ? '<br>Ped. ' + numero(v.pedagio) : '') : '') + '</td></tr>';
   }
   html += '</table>';
+  /* Despesas: 8 na esquerda, continua 8 na direita */
   html += '<h3>DESPESAS</h3><div class="lado">' +
     tabelaHistorico(listaDespesas.slice(0, 8), 8, true) +
     tabelaHistorico(listaDespesas.slice(8, 16), 8, true) + '</div>';
+  /* Vales: 5 na esquerda, continua 5 na direita */
   html += '<h3>VALES</h3><div class="lado">' +
     tabelaHistorico(listaVales.slice(0, 5), 5, false) +
     tabelaHistorico(listaVales.slice(5, 10), 5, false) + '</div>';
   html += '</div>';
 
-  /* VERSO */
+  /* ----- VERSO: diesel em cima, ARLA embaixo ----- */
   html += '<div class="pagina">';
   html += '<div class="kmInicial"><h3 class="esq">ABASTECIMENTO CAVALO (Óleo Diesel)</h3><span>KM INICIAL:</span><div class="caixa">' + (cab.kmInicial || '') + '</div></div>';
   html += '<table><tr><th style="width:13%">DATA</th><th>POSTO</th><th style="width:14%">LITROS</th><th style="width:20%">KM VELOCÍMETRO</th></tr>';
@@ -421,20 +500,25 @@ function gerarFichaDe(cab, viagens, abastecimentos, despesas) {
   }
   html += '</table></div>';
 
-  $('ficha').innerHTML = html;
+  $('ficha').innerHTML = html; /* Coloca a ficha montada na tela */
   $('ficha').style.display = 'block';
-  $('ficha').scrollIntoView();
+  $('ficha').scrollIntoView(); /* Rola a tela ate a ficha */
 }
+/* Gera a ficha do mes atual */
 function gerarFicha() {
   salvarCabecalho();
   gerarFichaDe(dados.cabecalho, dados.viagens, dados.abastecimentos, dados.despesas);
 }
+/* Gera a ficha de um mes arquivado escolhido no historico */
 function verHistorico() {
   let i = $('historico').value;
   if (i === '' || !dados.arquivo[i]) { alert('Nenhum mês arquivado ainda.'); return; }
   let m = dados.arquivo[i];
   gerarFichaDe(m.cabecalho, m.viagens, m.abastecimentos, m.despesas);
 }
+
+/* ===== INICIO: roda quando a pagina abre ===== */
+ordenar(); /* Ja organiza o que estava salvo fora de ordem */
 carregarCabecalho();
 mostrar();
 </script>
