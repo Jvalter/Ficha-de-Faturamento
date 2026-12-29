@@ -40,7 +40,7 @@ button.sec{background:#555}
 .resumo b{font-size:17px;color:#176b3a}
 details{margin-top:14px;border-top:1px solid #ddd;padding-top:10px}
 summary{font-weight:bold;color:#176b3a;padding:8px 0;font-size:16px}
-.cartao{position:relative;background:#f7f7f7;border:1px solid #e0e0e0;border-radius:10px;padding:10px 38px 10px 10px;margin:8px 0;font-size:14px;line-height:1.5}
+.cartao{position:relative;background:#f7f7f7;border:1px solid #e0e0e0;border-radius:10px;padding:10px 38px 10px 10px;margin:8px 0;font-size:14px;line-height:1.5;word-break:break-word}
 .cartao b{font-size:15px}
 .duasListas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .duasListas h3{margin:6px 0;color:#176b3a;font-size:15px;text-align:center}
@@ -64,7 +64,7 @@ summary{font-weight:bold;color:#176b3a;padding:8px 0;font-size:16px}
 .dlLogo small{display:block;font-size:13px;font-style:normal;letter-spacing:3px;font-weight:bold}
 .dlDados{flex:1;font-size:14px}
 .dlDados .linha{display:flex;gap:6px;align-items:flex-end;margin:10px 0}
-.dlDados .preenchido{flex:1;border-bottom:1px solid #000;padding:0 4px;font-size:15px;min-height:19px}
+.dlDados .preenchido{flex:1;border-bottom:1px solid #000;padding:0 4px;font-size:15px;min-height:19px;word-break:break-word}
 .pagina h3{text-align:center;font-size:19px;margin:12px 0 5px;letter-spacing:1px}
 .pagina h3.esq{text-align:left;font-size:17px;margin:0}
 table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
@@ -72,11 +72,12 @@ th,td{border:1.5px solid #000;padding:2px 4px;height:21px;vertical-align:middle;
 th{font-size:11px;text-align:center}
 td.c{text-align:center}
 td.r{text-align:right}
-/* Barra do DE / PARA sempre centralizada, alinhada em todas as linhas */
+/* Barra do DE / PARA sempre centralizada, alinhada em todas as linhas.
+   min-width:0 impede cidade comprida de empurrar a barra */
 .rota{display:flex;align-items:center;width:100%}
-.rota .de{flex:1;text-align:right}
+.rota .de{flex:1;min-width:0;text-align:right;overflow-wrap:break-word}
 .rota .barra{width:20px;text-align:center;flex-shrink:0}
-.rota .para{flex:1;text-align:left}
+.rota .para{flex:1;min-width:0;text-align:left;overflow-wrap:break-word}
 .lado{display:flex;gap:10px}
 .lado>table{flex:1}
 .kmInicial{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:4px}
@@ -94,19 +95,20 @@ td.r{text-align:right}
 <body>
 
 <!-- ===== TELA DE LOGIN ===== -->
+<!-- form de verdade: apertar Enter no teclado tambem entra -->
 <div id="telaLogin">
-  <div class="caixa">
+  <form class="caixa" onsubmit="entrar();return false">
     <h1>Ficha de Acerto</h1>
     <p>Entre com seu e-mail e senha</p>
     <label>E-mail</label>
     <input id="loginEmail" type="email" autocomplete="email">
     <label>Senha</label>
     <input id="loginSenha" type="password" autocomplete="current-password">
-    <button onclick="entrar()">Entrar</button>
-    <button class="sec" onclick="criarConta()">Criar conta</button>
+    <button type="submit">Entrar</button>
+    <button type="button" class="sec" onclick="criarConta()">Criar conta</button>
     <a class="linkSenha" href="#" onclick="recuperarSenha();return false">Esqueci minha senha</a>
     <div id="erroLogin"></div>
-  </div>
+  </form>
 </div>
 
 <!-- ===== TOPO E MENU DE ABAS ===== -->
@@ -227,7 +229,7 @@ td.r{text-align:right}
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc }
+import { getFirestore, doc, getDoc, setDoc, onSnapshot }
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 /* ===== CONFIGURACAO DO SEU PROJETO NO FIREBASE ===== */
@@ -245,11 +247,43 @@ const db = getFirestore(app); /* Parte do banco de dados */
 let usuario = null; /* Quem esta logado, vazio se ninguem */
 let pronto = false; /* So salva na nuvem depois de carregar dela */
 let timerNuvem = null; /* Espera parar de digitar pra enviar */
+let pararEscuta = null; /* Desliga a escuta da nuvem ao sair */
 
 /* ===== DADOS SALVOS NO CELULAR ===== */
-let dados = JSON.parse(localStorage.getItem('ficha') || '{"cabecalho":{},"viagens":[],"abastecimentos":[],"despesas":[],"arquivo":[]}');
-if (!dados.cabecalho) dados.cabecalho = {};
-if (!dados.arquivo) dados.arquivo = [];
+/* Le com protecao: se o dado guardado estiver corrompido,
+   comeca do zero em vez de travar o app */
+function lerLocal() {
+  try {
+    return JSON.parse(localStorage.getItem('ficha') || 'null');
+  } catch (e) {
+    return null;
+  }
+}
+/* Garante que todas as gavetas existem, venha de onde vier */
+function arrumar(d) {
+  d = d || {};
+  if (!d.cabecalho) d.cabecalho = {};
+  if (!Array.isArray(d.viagens)) d.viagens = [];
+  if (!Array.isArray(d.abastecimentos)) d.abastecimentos = [];
+  if (!Array.isArray(d.despesas)) d.despesas = [];
+  if (!Array.isArray(d.arquivo)) d.arquivo = [];
+  if (!Array.isArray(d.excluidos)) d.excluidos = [];
+  if (!d.atualizadoEm) d.atualizadoEm = 0;
+  /* Lancamento antigo, de antes dessa versao, ganha codigo unico */
+  ['viagens','abastecimentos','despesas'].forEach(tipo =>
+    d[tipo].forEach(item => { if (!item.id) item.id = novoId(); }));
+  return d;
+}
+function novoId() {
+  return (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
+}
+let dados = arrumar(lerLocal());
+/* pendente = tem alteracao no celular que ainda nao subiu pra nuvem */
+let pendente = localStorage.getItem('fichaPendente') === '1';
+function gravarLocal() {
+  localStorage.setItem('ficha', JSON.stringify(dados));
+  localStorage.setItem('fichaPendente', pendente ? '1' : '0');
+}
 
 /* ===== AJUDANTES DE FORMATACAO ===== */
 const $ = id => document.getElementById(id);
@@ -258,15 +292,55 @@ const numero = v => Number(v || 0).toLocaleString('pt-BR', {minimumFractionDigit
 const dataBR = d => d ? d.split('-').reverse().join('/') : '';
 const dataCurta = d => d ? d.slice(8,10) + '.' + d.slice(5,7) : '';
 const dataCurtaAno = d => d ? dataCurta(d) + '.' + d.slice(2,4) : '';
+/* Trata o texto digitado antes de colocar na tela:
+   simbolo como < vira texto comum, nao quebra nada */
+const esc = t => String(t == null ? '' : t)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
 /* ===== ORDENACAO POR DATA ===== */
 function porData(lista) {
   return lista.slice().sort((a, b) => (a.data || '').localeCompare(b.data || ''));
 }
+/* Abastecimento: mesma data, quem tem km menor vem primeiro.
+   Assim a media sai certa mesmo lancando fora de ordem */
+function porDataKm(lista) {
+  return lista.slice().sort((a, b) =>
+    (a.data || '').localeCompare(b.data || '') || (Number(a.km) || 0) - (Number(b.km) || 0));
+}
 function ordenar() {
   dados.viagens = porData(dados.viagens);
-  dados.abastecimentos = porData(dados.abastecimentos);
+  dados.abastecimentos = porDataKm(dados.abastecimentos);
   dados.despesas = porData(dados.despesas);
+}
+
+/* ===== JUNTAR DUAS VERSOES (celular + nuvem, ou dois aparelhos) ===== */
+/* Junta as listas pelo codigo de cada lancamento, sem duplicar.
+   O que foi excluido num aparelho nao volta pelo outro */
+function juntarListas(a, b, excluidos) {
+  let mapa = {};
+  a.concat(b).forEach(item => { if (item.id && !excluidos[item.id]) mapa[item.id] = item; });
+  return Object.values(mapa);
+}
+function juntar(local, nuvem) {
+  local = arrumar(local); nuvem = arrumar(nuvem);
+  let excluidos = {};
+  local.excluidos.concat(nuvem.excluidos).forEach(id => excluidos[id] = true);
+  let maisNovo = local.atualizadoEm >= nuvem.atualizadoEm ? local : nuvem;
+  /* Historico: junta por mes, fica a versao arquivada por ultimo */
+  let arquivo = {};
+  nuvem.arquivo.concat(local.arquivo).forEach(m => {
+    if (!arquivo[m.mes] || (m.atualizadoEm || 0) >= (arquivo[m.mes].atualizadoEm || 0)) arquivo[m.mes] = m;
+  });
+  return arrumar({
+    cabecalho: maisNovo.cabecalho,
+    viagens: juntarListas(local.viagens, nuvem.viagens, excluidos),
+    abastecimentos: juntarListas(local.abastecimentos, nuvem.abastecimentos, excluidos),
+    despesas: juntarListas(local.despesas, nuvem.despesas, excluidos),
+    arquivo: Object.values(arquivo),
+    excluidos: Object.keys(excluidos),
+    atualizadoEm: Math.max(local.atualizadoEm, nuvem.atualizadoEm)
+  });
 }
 
 /* ===== NUVEM ===== */
@@ -276,38 +350,67 @@ function salvarNaNuvem() {
   if (!usuario || !pronto) return;
   $('statusNuvem').textContent = 'Salvando na nuvem...';
   clearTimeout(timerNuvem);
+  let carimbo = dados.atualizadoEm;
   timerNuvem = setTimeout(async () => {
+    if (!usuario) return;
     try {
-      await setDoc(doc(db, 'usuarios', usuario.uid), { dados: dados, atualizadoEm: new Date().toISOString() });
+      await setDoc(doc(db, 'usuarios', usuario.uid), { dados: dados });
+      /* So marca como enviado se nada mudou enquanto enviava */
+      if (dados.atualizadoEm === carimbo) { pendente = false; gravarLocal(); }
       $('statusNuvem').textContent = 'Salvo na nuvem - ' + usuario.email;
     } catch (e) {
-      $('statusNuvem').textContent = 'Sem internet: salvo só no celular';
+      if (e.code === 'resource-exhausted' || e.code === 'invalid-argument') {
+        $('statusNuvem').textContent = 'Historico muito grande pra nuvem: salvo só no celular';
+      } else {
+        $('statusNuvem').textContent = 'Sem internet: salvo só no celular';
+      }
     }
   }, 1000);
 }
-/* Ao entrar: se ja tem dados na nuvem, usa eles.
-   Se for a primeira vez, sobe o que estava no celular */
+/* Recebeu versao da nuvem: decide o que fazer sem apagar nada */
+function receberDaNuvem(daNuvem) {
+  daNuvem = arrumar(daNuvem);
+  if (pendente) {
+    /* Tem coisa no celular que nao subiu: junta as duas versoes */
+    dados = juntar(dados, daNuvem);
+    dados.atualizadoEm = Date.now();
+    ordenar(); gravarLocal(); carregarCabecalho(); mostrar();
+    salvarNaNuvem();
+  } else if (daNuvem.atualizadoEm > dados.atualizadoEm) {
+    /* Nuvem mais nova e nada pendente aqui: usa a da nuvem */
+    dados = daNuvem;
+    ordenar(); gravarLocal(); carregarCabecalho(); mostrar();
+    $('statusNuvem').textContent = 'Salvo na nuvem - ' + usuario.email;
+  }
+}
+/* Ao entrar: busca a nuvem, junta com o celular se precisar,
+   e fica escutando mudanca de outro aparelho em tempo real */
 async function carregarDaNuvem() {
   $('statusNuvem').textContent = 'Carregando da nuvem...';
   try {
     let foto = await getDoc(doc(db, 'usuarios', usuario.uid));
+    pronto = true;
     if (foto.exists() && foto.data().dados) {
-      dados = foto.data().dados;
-      if (!dados.cabecalho) dados.cabecalho = {};
-      if (!dados.arquivo) dados.arquivo = [];
-      localStorage.setItem('ficha', JSON.stringify(dados));
-      $('statusNuvem').textContent = 'Salvo na nuvem - ' + usuario.email;
+      receberDaNuvem(foto.data().dados);
+      if (!pendente) $('statusNuvem').textContent = 'Salvo na nuvem - ' + usuario.email;
     } else {
-      pronto = true;
+      dados.atualizadoEm = Date.now();
+      pendente = true; gravarLocal();
       salvarNaNuvem(); /* Primeira entrada: sobe os dados do celular */
     }
   } catch (e) {
+    pronto = true;
     $('statusNuvem').textContent = 'Sem internet: usando dados do celular';
   }
-  pronto = true;
   ordenar();
   carregarCabecalho();
   mostrar();
+  /* Escuta: lancou em outro aparelho, aparece aqui sozinho */
+  if (pararEscuta) pararEscuta();
+  pararEscuta = onSnapshot(doc(db, 'usuarios', usuario.uid), (foto) => {
+    if (foto.metadata.hasPendingWrites) return; /* E o nosso proprio envio */
+    if (foto.exists() && foto.data().dados) receberDaNuvem(foto.data().dados);
+  });
 }
 
 /* ===== LOGIN ===== */
@@ -355,6 +458,7 @@ async function sair() {
 onAuthStateChanged(auth, async (u) => {
   usuario = u;
   pronto = false;
+  if (pararEscuta) { pararEscuta(); pararEscuta = null; }
   if (u) {
     $('telaLogin').style.display = 'none';
     await carregarDaNuvem();
@@ -376,20 +480,28 @@ function aba(nome) {
 
 /* ===== SALVAR E CARREGAR ===== */
 function limpar(ids) { ids.forEach(id => $(id).value = ''); }
-/* Ordena, grava no celular, manda pra nuvem e redesenha */
+/* Marca que mudou, ordena, grava no celular, manda pra nuvem e redesenha */
 function salvar() {
+  dados.atualizadoEm = Date.now();
+  pendente = true;
   ordenar();
-  localStorage.setItem('ficha', JSON.stringify(dados));
+  gravarLocal();
   salvarNaNuvem();
   mostrar();
 }
 function salvarCabecalho() {
-  dados.cabecalho = {
+  let novo = {
     motorista:$('motorista').value, mes:$('mes').value,
     placa:$('placa').value, placaCarreta:$('placaCarreta').value,
     kmInicial:$('kmInicial').value
   };
-  localStorage.setItem('ficha', JSON.stringify(dados));
+  /* Se nada mudou, nao marca como alteracao,
+     pra nao atropelar o que outro aparelho lancou */
+  if (JSON.stringify(novo) === JSON.stringify(dados.cabecalho)) return;
+  dados.cabecalho = novo;
+  dados.atualizadoEm = Date.now();
+  pendente = true;
+  gravarLocal();
   salvarNaNuvem();
 }
 function carregarCabecalho() {
@@ -428,6 +540,7 @@ function conferir(campos) {
 function addViagem() {
   if (!conferir([['vData','Data'],['vCte','CT-e'],['vEmb','Embarcador'],['vOrigem','Origem'],['vDestino','Destino'],['vFrete','Valor do frete']])) return;
   dados.viagens.push({
+    id: novoId(),
     data: $('vData').value, cte: $('vCte').value.trim(), emb: $('vEmb').value.trim(),
     origem: $('vOrigem').value.trim(), destino: $('vDestino').value.trim(),
     frete: Number($('vFrete').value) || 0, pedagio: Number($('vPedagio').value) || 0,
@@ -440,6 +553,7 @@ function addViagem() {
 function addAbastecimento() {
   if (!conferir([['aTipo','Tipo de combustível'],['aData','Data'],['aPosto','Posto'],['aLitros','Litros'],['aKm','Km']])) return;
   dados.abastecimentos.push({
+    id: novoId(),
     tipo: $('aTipo').value, data: $('aData').value, posto: $('aPosto').value.trim(),
     litros: Number($('aLitros').value) || 0, km: Number($('aKm').value) || 0,
     nota: $('aNota').value.trim(), valor: Number($('aValor').value) || 0
@@ -454,6 +568,7 @@ function addDespesa() {
   else $('dDescricao').classList.remove('falta');
   if (!conferir(campos)) return;
   dados.despesas.push({
+    id: novoId(),
     tipo: $('dTipo').value, data: $('dData').value,
     descricao: $('dDescricao').value.trim(), valor: Number($('dValor').value) || 0
   });
@@ -463,19 +578,26 @@ function addDespesa() {
 }
 
 /* ===== EXCLUIR UM LANCAMENTO ===== */
+/* Guarda o codigo do excluido, pra ele nao voltar pelo outro aparelho */
 function apagar(tipo, i) {
-  if (confirm('Excluir este lançamento?')) { dados[tipo].splice(i, 1); salvar(); }
+  if (confirm('Excluir este lançamento?')) {
+    let item = dados[tipo][i];
+    if (item && item.id) dados.excluidos.push(item.id);
+    dados[tipo].splice(i, 1);
+    salvar();
+  }
 }
 
 /* ===== ARQUIVAR O MES E COMECAR OUTRO ===== */
 function novoMes() {
   salvarCabecalho();
   let mesTxt = (dados.cabecalho.mes || '').trim();
-  let partes = mesTxt.split('/');
-  if (partes.length !== 2 || !partes[0] || !partes[1]) {
-    alert('Preencha o Mês/Ano nos Dados do mês primeiro. Ex.: 12/2026');
+  /* So aceita mes de 01 a 12 e ano com 4 numeros. Ex.: 12/2026 */
+  if (!/^(0[1-9]|1[0-2])\/\d{4}$/.test(mesTxt)) {
+    alert('Preencha o Mês/Ano nos Dados do mês no formato MM/AAAA, com mês de 01 a 12. Ex.: 12/2026');
     return;
   }
+  let partes = mesTxt.split('/');
   let mesLancado = Number(partes[1]) * 12 + Number(partes[0]);
   let hoje = new Date();
   let mesHoje = hoje.getFullYear() * 12 + (hoje.getMonth() + 1);
@@ -487,6 +609,7 @@ function novoMes() {
   ordenar();
   let registro = {
     mes: mesTxt,
+    atualizadoEm: Date.now(),
     cabecalho: JSON.parse(JSON.stringify(dados.cabecalho)),
     viagens: dados.viagens,
     abastecimentos: dados.abastecimentos,
@@ -495,6 +618,10 @@ function novoMes() {
   let existe = dados.arquivo.findIndex(m => m.mes === mesTxt);
   if (existe >= 0) dados.arquivo[existe] = registro;
   else dados.arquivo.push(registro);
+  /* Marca os lancamentos arquivados como encerrados,
+     pra outro aparelho nao trazer eles de volta pro mes novo */
+  ['viagens','abastecimentos','despesas'].forEach(tipo =>
+    dados[tipo].forEach(item => { if (item.id) dados.excluidos.push(item.id); }));
   let c = dados.cabecalho;
   c.mes = String(hoje.getMonth() + 1).padStart(2, '0') + '/' + hoje.getFullYear();
   c.kmInicial = '';
@@ -524,23 +651,26 @@ function mostrar() {
   let ms = mediasDe(dados.abastecimentos);
   $('rFretes').textContent = moeda(dados.viagens.reduce((s,v) => s + v.frete, 0));
   $('rPedagios').textContent = moeda(dados.viagens.reduce((s,v) => s + v.pedagio, 0));
+  /* Media do resumo: km rodado dividido pelos litros,
+     sem contar os litros do primeiro abastecimento,
+     porque eles foram gastos antes de comecar a conta */
   let diesel = dados.abastecimentos.filter(a => a.tipo === 'Diesel');
   let kmRodado = diesel.length > 1 ? diesel[diesel.length-1].km - diesel[0].km : 0;
-  let litros = diesel.reduce((s,a) => s + a.litros, 0);
-  $('rMedia').textContent = (kmRodado && litros) ? (kmRodado/litros).toFixed(2).replace('.', ',') + ' km/L' : '-';
+  let litros = diesel.slice(1).reduce((s,a) => s + a.litros, 0);
+  $('rMedia').textContent = (kmRodado > 0 && litros > 0) ? (kmRodado/litros).toFixed(2).replace('.', ',') + ' km/L' : '-';
   $('rDespesas').textContent = moeda(dados.despesas.filter(d => d.tipo === 'Despesa').reduce((s,d) => s + d.valor, 0)) + ' / ' + moeda(dados.despesas.filter(d => d.tipo === 'Vale').reduce((s,d) => s + d.valor, 0));
 
   $('qtdViagens').textContent = 'Ver viagens lançadas (' + dados.viagens.length + ')';
   $('listaViagens').innerHTML = dados.viagens.map((v,i) =>
     '<div class="cartao"><button class="x" onclick="apagar(\'viagens\',' + i + ')">×</button>' +
-    '<b>' + dataBR(v.data) + ' - ' + v.origem + ' → ' + v.destino + '</b><br>' +
+    '<b>' + dataBR(v.data) + ' - ' + esc(v.origem) + ' → ' + esc(v.destino) + '</b><br>' +
     'Frete ' + moeda(v.frete) + ' | Pedágio ' + moeda(v.pedagio) + ' | Estadia ' + (horas(v.chegada, v.saida) || '-') + '</div>'
   ).join('');
 
   $('qtdAbastecimentos').textContent = 'Ver abastecimentos lançados (' + dados.abastecimentos.length + ')';
   let cartaoAbast = (a,i) =>
     '<div class="cartao"><button class="x" onclick="apagar(\'abastecimentos\',' + i + ')">×</button>' +
-    '<b>' + dataBR(a.data) + ' - ' + a.posto + '</b><br>' +
+    '<b>' + dataBR(a.data) + ' - ' + esc(a.posto) + '</b><br>' +
     a.litros + ' L | Km ' + a.km + (a.tipo === 'Diesel' ? '<br>Média ' + (ms[i] || '-') : '') + '</div>';
   let listaDiesel = dados.abastecimentos.map((a,i) => a.tipo === 'Diesel' ? cartaoAbast(a,i) : '').join('');
   let listaArla = dados.abastecimentos.map((a,i) => a.tipo === 'ARLA' ? cartaoAbast(a,i) : '').join('');
@@ -552,11 +682,11 @@ function mostrar() {
   $('qtdDespesas').textContent = 'Ver despesas e vales (' + dados.despesas.length + ')';
   $('listaDespesas').innerHTML = dados.despesas.map((d,i) =>
     '<div class="cartao"><button class="x" onclick="apagar(\'despesas\',' + i + ')">×</button>' +
-    '<b>' + dataBR(d.data) + ' - ' + d.tipo + '</b><br>' + (d.descricao || '-') + ' - ' + moeda(d.valor) + '</div>'
+    '<b>' + dataBR(d.data) + ' - ' + esc(d.tipo) + '</b><br>' + esc(d.descricao || '-') + ' - ' + moeda(d.valor) + '</div>'
   ).join('');
 
   $('historico').innerHTML = dados.arquivo.length
-    ? dados.arquivo.map((m,i) => '<option value="' + i + '">' + m.mes + ' - ' + m.viagens.length + ' viagens</option>').join('')
+    ? dados.arquivo.map((m,i) => '<option value="' + i + '">' + esc(m.mes) + ' - ' + m.viagens.length + ' viagens</option>').join('')
     : '<option value="">Nenhum mês arquivado ainda</option>';
 }
 
@@ -566,14 +696,14 @@ function tabelaHistorico(lista, linhas, comAno) {
   for (let i = 0; i < linhas; i++) {
     let d = lista[i];
     html += '<tr><td class="c">' + (d ? (comAno ? dataCurtaAno(d.data) : dataCurta(d.data)) : '') + '</td>' +
-      '<td>' + (d ? d.descricao : '') + '</td>' +
+      '<td>' + (d ? esc(d.descricao) : '') + '</td>' +
       '<td class="r">' + (d ? numero(d.valor) : '') + '</td></tr>';
   }
   return html + '</table>';
 }
 function gerarFichaDe(cab, viagensBrutas, abastecimentosBrutos, despesasBrutas) {
   let viagens = porData(viagensBrutas);
-  let abastecimentos = porData(abastecimentosBrutos);
+  let abastecimentos = porDataKm(abastecimentosBrutos);
   let despesas = porData(despesasBrutas);
   let diesel = abastecimentos.filter(a => a.tipo === 'Diesel');
   let arla = abastecimentos.filter(a => a.tipo === 'ARLA');
@@ -584,8 +714,8 @@ function gerarFichaDe(cab, viagensBrutas, abastecimentosBrutos, despesasBrutas) 
   /* ----- FRENTE ----- */
   html += '<div class="pagina">';
   html += '<div class="dlTopo"><div class="dlLogo">DL<small>TRANSPORTES</small></div><div class="dlDados">';
-  html += '<div class="linha"><span>Motorista</span><span class="preenchido">' + (cab.motorista || '') + '</span></div>';
-  html += '<div class="linha"><span>Placa Cavalo</span><span class="preenchido">' + (cab.placa || '') + '</span><span>Placa Carreta</span><span class="preenchido">' + (cab.placaCarreta || '') + '</span></div>';
+  html += '<div class="linha"><span>Motorista</span><span class="preenchido">' + esc(cab.motorista) + '</span></div>';
+  html += '<div class="linha"><span>Placa Cavalo</span><span class="preenchido">' + esc(cab.placa) + '</span><span>Placa Carreta</span><span class="preenchido">' + esc(cab.placaCarreta) + '</span></div>';
   html += '</div></div>';
   html += '<table><tr><th style="width:8%">DATA</th><th style="width:24%">NOME DO EMBARCADOR</th><th style="width:10%">CTE</th>' +
     '<th><div class="rota"><span class="de">DE</span><span class="barra"></span><span class="para">PARA</span></div></th>' +
@@ -594,9 +724,9 @@ function gerarFichaDe(cab, viagensBrutas, abastecimentosBrutos, despesasBrutas) 
   for (let i = 0; i < linhasViagem; i++) {
     let v = viagens[i];
     html += '<tr><td class="c">' + (v ? dataCurta(v.data) : '') + '</td>' +
-      '<td>' + (v ? v.emb : '') + '</td>' +
-      '<td class="c">' + (v ? v.cte : '') + '</td>' +
-      '<td><div class="rota"><span class="de">' + (v ? v.origem : '') + '</span><span class="barra">/</span><span class="para">' + (v ? v.destino : '') + '</span></div></td>' +
+      '<td>' + (v ? esc(v.emb) : '') + '</td>' +
+      '<td class="c">' + (v ? esc(v.cte) : '') + '</td>' +
+      '<td><div class="rota"><span class="de">' + (v ? esc(v.origem) : '') + '</span><span class="barra">/</span><span class="para">' + (v ? esc(v.destino) : '') + '</span></div></td>' +
       '<td class="r">' + (v ? numero(v.frete) + (v.pedagio ? '<br>Ped. ' + numero(v.pedagio) : '') : '') + '</td></tr>';
   }
   html += '</table>';
@@ -610,13 +740,13 @@ function gerarFichaDe(cab, viagensBrutas, abastecimentosBrutos, despesasBrutas) 
 
   /* ----- VERSO ----- */
   html += '<div class="pagina">';
-  html += '<div class="kmInicial"><h3 class="esq">ABASTECIMENTO CAVALO (Óleo Diesel)</h3><span>KM INICIAL:</span><div class="caixa">' + (cab.kmInicial || '') + '</div></div>';
+  html += '<div class="kmInicial"><h3 class="esq">ABASTECIMENTO CAVALO (Óleo Diesel)</h3><span>KM INICIAL:</span><div class="caixa">' + esc(cab.kmInicial) + '</div></div>';
   html += '<table><tr><th style="width:13%">DATA</th><th>POSTO</th><th style="width:14%">LITROS</th><th style="width:20%">KM VELOCÍMETRO</th></tr>';
   let linhasDiesel = Math.max(28, diesel.length);
   for (let i = 0; i < linhasDiesel; i++) {
     let a = diesel[i];
     html += '<tr><td class="c">' + (a ? dataCurtaAno(a.data) : '') + '</td>' +
-      '<td>' + (a ? a.posto : '') + '</td>' +
+      '<td>' + (a ? esc(a.posto) : '') + '</td>' +
       '<td class="r">' + (a ? numero(a.litros) : '') + '</td>' +
       '<td class="c">' + (a ? a.km : '') + '</td></tr>';
   }
@@ -627,8 +757,8 @@ function gerarFichaDe(cab, viagensBrutas, abastecimentosBrutos, despesasBrutas) 
   for (let i = 0; i < linhasArla; i++) {
     let a = arla[i];
     html += '<tr><td class="c">' + (a ? dataCurta(a.data) : '') + '</td>' +
-      '<td class="c">' + (a ? a.nota : '') + '</td>' +
-      '<td>' + (a ? a.posto : '') + '</td>' +
+      '<td class="c">' + (a ? esc(a.nota) : '') + '</td>' +
+      '<td>' + (a ? esc(a.posto) : '') + '</td>' +
       '<td class="r">' + (a ? numero(a.litros) : '') + '</td>' +
       '<td class="c">' + (a ? a.km : '') + '</td><td></td></tr>';
   }
