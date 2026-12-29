@@ -1,0 +1,11 @@
+{
+  "name": "Ficha de Acerto",
+  "short_name": "Ficha de Acerto",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#176b3a",
+  "theme_color": "#176b3a",
+  "icons": [
+    { "src": "icone.png", "sizes": "any", "type": "image/png", "purpose": "any" }
+  ]
+}
