@@ -56,6 +56,7 @@ summary{font-weight:bold;color:#176b3a;padding:8px 0;font-size:16px}
 #telaLogin p{text-align:center;color:#555;font-size:14px;margin:0 0 10px}
 #erroLogin{color:#c0392b;font-size:14px;text-align:center;min-height:18px;margin-top:10px}
 .linkSenha{display:block;text-align:center;margin-top:14px;color:#176b3a;font-size:14px}
+#versaoLogin{text-align:center;color:#999;font-size:12px;margin-top:14px}
 
 /* ===== ESTILO DA FICHA GERADA, IGUAL A FOLHA DA DL ===== */
 #ficha{display:none;background:#fff;color:#000;padding:8px;overflow-x:auto}
@@ -109,6 +110,7 @@ td.r{text-align:right}
     <button type="button" class="sec" onclick="criarConta()">Criar conta</button>
     <a class="linkSenha" href="#" onclick="recuperarSenha();return false">Esqueci minha senha</a>
     <div id="erroLogin"></div>
+    <div id="versaoLogin">Versão 5</div>
   </form>
 </div>
 
@@ -489,6 +491,30 @@ onAuthStateChanged(auth, async (u) => {
     $('statusNuvem').textContent = 'Desconectado';
   }
 });
+
+/* ===== TRAVA AO SAIR DO APP ===== */
+/* O celular guarda a pagina viva na memoria quando voce sai.
+   Sem isso, ao voltar ela continua liberada e parece que
+   entrou sozinho. Ficou mais de 1 minuto fora, trava de novo */
+let timerTrava = null;
+function travar() {
+  if (!usuario || !liberado) return;
+  liberado = false;
+  pronto = false;
+  if (pararEscuta) { pararEscuta(); pararEscuta = null; }
+  $('loginSenha').value = '';
+  $('telaLogin').style.display = 'flex';
+  $('erroLogin').textContent = 'Sessão lembrada. Toque em Entrar para continuar.';
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    timerTrava = setTimeout(travar, 60000); /* 1 minuto fora do app */
+  } else {
+    clearTimeout(timerTrava);
+  }
+});
+/* Voltou do cache de memoria do navegador: trava na hora */
+window.addEventListener('pageshow', (e) => { if (e.persisted) travar(); });
 
 /* ===== TROCA DE ABA ===== */
 function aba(nome) {
@@ -886,3 +912,9 @@ mostrar();
 </script>
 </body>
 </html>
+<!-- Ficha de Acerto - Versao 5
+     Atualizacoes ate aqui: barra DE/PARA centralizada, sincronizacao
+     offline e entre aparelhos, media do resumo corrigida, abastecimento
+     no mesmo dia por km, mes invalido barrado, texto com simbolos tratado,
+     Enter no login, edicao de viagens, abastecimentos, despesas e vales,
+     login esperando o toque em Entrar e trava ao sair do app -->
