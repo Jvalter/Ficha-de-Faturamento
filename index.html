@@ -18,8 +18,8 @@ header{background:#176b3a;color:#fff;padding:12px;text-align:center}
 header h1{margin:0;font-size:22px}
 #statusNuvem{font-size:12px;opacity:.9;margin-top:3px}
 #btnSair{width:auto;padding:6px 14px;margin:6px 0 0;font-size:13px;background:#0f4d28}
-nav{position:sticky;top:0;z-index:10;display:grid;grid-template-columns:repeat(4,1fr);background:#0f4d28}
-nav button{margin:0;padding:13px 2px;background:none;border-radius:0;font-size:14px;color:#cfe8d8}
+nav{position:sticky;top:0;z-index:10;display:grid;grid-template-columns:repeat(6,1fr);background:#0f4d28}
+nav button{margin:0;padding:13px 2px;background:none;border-radius:0;font-size:12px;color:#cfe8d8}
 nav button.ativo{background:#fff;color:#176b3a}
 main{max-width:900px;margin:auto;padding:10px}
 section{background:#fff;border-radius:12px;padding:14px;margin:10px 0}
@@ -74,8 +74,6 @@ th,td{border:1.5px solid #000;padding:2px 4px;height:21px;vertical-align:middle;
 th{font-size:11px;text-align:center}
 td.c{text-align:center}
 td.r{text-align:right}
-/* Barra do DE / PARA sempre centralizada, alinhada em todas as linhas.
-   min-width:0 impede cidade comprida de empurrar a barra */
 .rota{display:flex;align-items:center;width:100%}
 .rota .de{flex:1;min-width:0;text-align:right;overflow-wrap:break-word}
 .rota .barra{width:20px;text-align:center;flex-shrink:0}
@@ -97,9 +95,6 @@ td.r{text-align:right}
 <body>
 
 <!-- ===== TELA DE LOGIN ===== -->
-<!-- Sem form de proposito: com form, o "Fazer login" do Google
-     preenchia e ja enviava sozinho. Assim ele so preenche,
-     e quem entra e a pessoa tocando no botao Entrar -->
 <div id="telaLogin">
   <div class="caixa">
     <h1>Ficha de Acerto</h1>
@@ -112,7 +107,7 @@ td.r{text-align:right}
     <button class="sec" onclick="criarConta()">Criar conta</button>
     <a class="linkSenha" href="#" onclick="recuperarSenha();return false">Esqueci minha senha</a>
     <div id="erroLogin"></div>
-    <div id="versaoLogin">Versão 6</div>
+    <div id="versaoLogin">Versão 7</div>
   </div>
 </div>
 
@@ -123,9 +118,11 @@ td.r{text-align:right}
 <button id="btnSair" onclick="sair()">Sair</button>
 </header>
 <nav>
-<button id="btnViagens" class="ativo" onclick="aba('viagens')">Viagens</button>
+<button id="btnPonto" class="ativo" onclick="aba('ponto')">Ponto</button>
+<button id="btnViagens" onclick="aba('viagens')">Viagens</button>
 <button id="btnAbastecimentos" onclick="aba('abastecimentos')">Abastec.</button>
 <button id="btnDespesas" onclick="aba('despesas')">Despesas</button>
+<button id="btnManutencao" onclick="aba('manutencao')">Manuten.</button>
 <button id="btnFicha" onclick="aba('fichaAba')">Ficha</button>
 </nav>
 <main>
@@ -151,8 +148,26 @@ td.r{text-align:right}
 </details>
 </section>
 
+<!-- ===== ABA DO PONTO (controle pessoal, nao vai pra ficha) ===== -->
+<div id="ponto" class="aba ativa">
+<section>
+<h2>Manutenção</h2>
+<div id="alertaManutencaoPonto"></div>
+</section>
+<section>
+<h2>Folha de ponto</h2>
+<div id="statusPonto"></div>
+<div id="botoesPonto"></div>
+</section>
+<section>
+<h2>Resumo de hoje</h2>
+<div class="resumo" id="resumoPonto"></div>
+<details><summary id="qtdJornadas"></summary><div id="listaJornadas"></div></details>
+</section>
+</div>
+
 <!-- ===== ABA DE VIAGENS ===== -->
-<div id="viagens" class="aba ativa">
+<div id="viagens" class="aba">
 <section>
 <h2>Nova viagem</h2>
 <div class="grid">
@@ -212,6 +227,24 @@ td.r{text-align:right}
 </section>
 </div>
 
+<!-- ===== ABA DE MANUTENCAO ===== -->
+<div id="manutencao" class="aba">
+<section>
+<h2>Manutenção do caminhão</h2>
+<div id="alertaManutencao"></div>
+<label>Km da última troca principal</label>
+<input id="mKmPrincipal" type="number" placeholder="Ex.: 500000">
+<div class="grid">
+<div><label>Principal a cada (km)</label><input id="mIntPrincipal" type="number" value="45000"></div>
+<div><label>Intermediária após (km)</label><input id="mIntInter" type="number" value="20000"></div>
+</div>
+<button onclick="salvarManutencao()">Salvar configuração</button>
+<button class="sec" onclick="fizManutencao('intermediaria')">Fiz a intermediária (filtros de combustível)</button>
+<button class="sec" onclick="fizManutencao('principal')">Fiz a principal (óleo e filtros)</button>
+<details><summary>Ver histórico de manutenções</summary><div id="listaManutencao"></div></details>
+</section>
+</div>
+
 <!-- ===== ABA DA FICHA E DO HISTORICO ===== -->
 <div id="fichaAba" class="aba">
 <section>
@@ -231,7 +264,6 @@ td.r{text-align:right}
 </main>
 <div id="ficha"></div>
 
-<!-- type="module" porque o Firebase moderno trabalha assim -->
 <script type="module">
 /* ===== IMPORTA AS PECAS DO FIREBASE ===== */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
@@ -249,25 +281,26 @@ const firebaseConfig = {
   messagingSenderId: "515598277965",
   appId: "1:515598277965:web:11286fcb861b9515956b04"
 };
-const app = initializeApp(firebaseConfig); /* Liga o app ao seu projeto */
-const auth = getAuth(app); /* Parte do login */
-const db = getFirestore(app); /* Parte do banco de dados */
-let usuario = null; /* Quem esta logado, vazio se ninguem */
-let pronto = false; /* So salva na nuvem depois de carregar dela */
-let timerNuvem = null; /* Espera parar de digitar pra enviar */
-let pararEscuta = null; /* Desliga a escuta da nuvem ao sair */
-let liberado = false; /* So entra no app depois de tocar em Entrar */
-let editando = null; /* Qual lancamento esta sendo editado, vazio se nenhum */
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+let usuario = null;
+let pronto = false;
+let timerNuvem = null;
+let pararEscuta = null;
+let liberado = false;
+let editando = null;
 
 /* ===== DADOS SALVOS NO CELULAR ===== */
-/* Le com protecao: se o dado guardado estiver corrompido,
-   comeca do zero em vez de travar o app */
 function lerLocal() {
   try {
     return JSON.parse(localStorage.getItem('ficha') || 'null');
   } catch (e) {
     return null;
   }
+}
+function novoId() {
+  return (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
 }
 /* Garante que todas as gavetas existem, venha de onde vier */
 function arrumar(d) {
@@ -279,16 +312,26 @@ function arrumar(d) {
   if (!Array.isArray(d.arquivo)) d.arquivo = [];
   if (!Array.isArray(d.excluidos)) d.excluidos = [];
   if (!d.atualizadoEm) d.atualizadoEm = 0;
-  /* Lancamento antigo, de antes dessa versao, ganha codigo unico */
+  /* Gavetas novas da versao 7: ponto e manutencao */
+  if (!d.ponto || !Array.isArray(d.ponto.jornadas)) d.ponto = { jornadas: [] };
+  if (!d.manutencao) d.manutencao = {};
+  if (!d.manutencao.kmUltimaPrincipal) d.manutencao.kmUltimaPrincipal = 0;
+  if (!d.manutencao.intPrincipal) d.manutencao.intPrincipal = 45000;
+  if (!d.manutencao.intInter) d.manutencao.intInter = 20000;
+  if (typeof d.manutencao.intermediariaFeita !== 'boolean') d.manutencao.intermediariaFeita = false;
+  if (!Array.isArray(d.manutencao.historico)) d.manutencao.historico = [];
+  if (!d.manutencao.atualizadoEm) d.manutencao.atualizadoEm = 0;
   ['viagens','abastecimentos','despesas'].forEach(tipo =>
     d[tipo].forEach(item => { if (!item.id) item.id = novoId(); }));
+  d.ponto.jornadas.forEach(j => {
+    if (!j.id) j.id = novoId();
+    if (!Array.isArray(j.eventos)) j.eventos = [];
+    if (!j.atualizadoEm) j.atualizadoEm = 0;
+  });
+  d.manutencao.historico.forEach(h => { if (!h.id) h.id = novoId(); });
   return d;
 }
-function novoId() {
-  return (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
-}
 let dados = arrumar(lerLocal());
-/* pendente = tem alteracao no celular que ainda nao subiu pra nuvem */
 let pendente = localStorage.getItem('fichaPendente') === '1';
 function gravarLocal() {
   localStorage.setItem('ficha', JSON.stringify(dados));
@@ -302,8 +345,6 @@ const numero = v => Number(v || 0).toLocaleString('pt-BR', {minimumFractionDigit
 const dataBR = d => d ? d.split('-').reverse().join('/') : '';
 const dataCurta = d => d ? d.slice(8,10) + '.' + d.slice(5,7) : '';
 const dataCurtaAno = d => d ? dataCurta(d) + '.' + d.slice(2,4) : '';
-/* Trata o texto digitado antes de colocar na tela:
-   simbolo como < vira texto comum, nao quebra nada */
 const esc = t => String(t == null ? '' : t)
   .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
   .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
@@ -312,8 +353,6 @@ const esc = t => String(t == null ? '' : t)
 function porData(lista) {
   return lista.slice().sort((a, b) => (a.data || '').localeCompare(b.data || ''));
 }
-/* Abastecimento: mesma data, quem tem km menor vem primeiro.
-   Assim a media sai certa mesmo lancando fora de ordem */
 function porDataKm(lista) {
   return lista.slice().sort((a, b) =>
     (a.data || '').localeCompare(b.data || '') || (Number(a.km) || 0) - (Number(b.km) || 0));
@@ -322,14 +361,17 @@ function ordenar() {
   dados.viagens = porData(dados.viagens);
   dados.abastecimentos = porDataKm(dados.abastecimentos);
   dados.despesas = porData(dados.despesas);
+  dados.ponto.jornadas.sort((a, b) => (a.inicio || '').localeCompare(b.inicio || ''));
 }
 
 /* ===== JUNTAR DUAS VERSOES (celular + nuvem, ou dois aparelhos) ===== */
-/* Junta as listas pelo codigo de cada lancamento, sem duplicar.
-   O que foi excluido num aparelho nao volta pelo outro */
 function juntarListas(a, b, excluidos) {
   let mapa = {};
-  a.concat(b).forEach(item => { if (item.id && !excluidos[item.id]) mapa[item.id] = item; });
+  a.concat(b).forEach(item => {
+    if (!item.id || excluidos[item.id]) return;
+    /* Mesmo codigo nos dois lados: fica a versao mexida por ultimo */
+    if (!mapa[item.id] || (item.atualizadoEm || 0) >= (mapa[item.id].atualizadoEm || 0)) mapa[item.id] = item;
+  });
   return Object.values(mapa);
 }
 function juntar(local, nuvem) {
@@ -337,10 +379,16 @@ function juntar(local, nuvem) {
   let excluidos = {};
   local.excluidos.concat(nuvem.excluidos).forEach(id => excluidos[id] = true);
   let maisNovo = local.atualizadoEm >= nuvem.atualizadoEm ? local : nuvem;
-  /* Historico: junta por mes, fica a versao arquivada por ultimo */
   let arquivo = {};
   nuvem.arquivo.concat(local.arquivo).forEach(m => {
     if (!arquivo[m.mes] || (m.atualizadoEm || 0) >= (arquivo[m.mes].atualizadoEm || 0)) arquivo[m.mes] = m;
+  });
+  /* Manutencao: configuracao da versao mexida por ultimo,
+     historico juntado dos dois lados */
+  let manMaisNova = local.manutencao.atualizadoEm >= nuvem.manutencao.atualizadoEm
+    ? local.manutencao : nuvem.manutencao;
+  let manutencao = Object.assign({}, manMaisNova, {
+    historico: juntarListas(local.manutencao.historico, nuvem.manutencao.historico, excluidos)
   });
   return arrumar({
     cabecalho: maisNovo.cabecalho,
@@ -349,13 +397,13 @@ function juntar(local, nuvem) {
     despesas: juntarListas(local.despesas, nuvem.despesas, excluidos),
     arquivo: Object.values(arquivo),
     excluidos: Object.keys(excluidos),
-    atualizadoEm: Math.max(local.atualizadoEm, nuvem.atualizadoEm)
+    atualizadoEm: Math.max(local.atualizadoEm, nuvem.atualizadoEm),
+    ponto: { jornadas: juntarListas(local.ponto.jornadas, nuvem.ponto.jornadas, excluidos) },
+    manutencao: manutencao
   });
 }
 
 /* ===== NUVEM ===== */
-/* Envia os dados pro documento do usuario logado.
-   Espera 1 segundo depois da ultima mudanca, pra nao enviar a cada letra */
 function salvarNaNuvem() {
   if (!usuario || !pronto) return;
   $('statusNuvem').textContent = 'Salvando na nuvem...';
@@ -365,7 +413,6 @@ function salvarNaNuvem() {
     if (!usuario) return;
     try {
       await setDoc(doc(db, 'usuarios', usuario.uid), { dados: dados });
-      /* So marca como enviado se nada mudou enquanto enviava */
       if (dados.atualizadoEm === carimbo) { pendente = false; gravarLocal(); }
       $('statusNuvem').textContent = 'Salvo na nuvem - ' + usuario.email;
     } catch (e) {
@@ -377,24 +424,19 @@ function salvarNaNuvem() {
     }
   }, 1000);
 }
-/* Recebeu versao da nuvem: decide o que fazer sem apagar nada */
 function receberDaNuvem(daNuvem) {
   daNuvem = arrumar(daNuvem);
   if (pendente) {
-    /* Tem coisa no celular que nao subiu: junta as duas versoes */
     dados = juntar(dados, daNuvem);
     dados.atualizadoEm = Date.now();
     ordenar(); gravarLocal(); carregarCabecalho(); mostrar();
     salvarNaNuvem();
   } else if (daNuvem.atualizadoEm > dados.atualizadoEm) {
-    /* Nuvem mais nova e nada pendente aqui: usa a da nuvem */
     dados = daNuvem;
     ordenar(); gravarLocal(); carregarCabecalho(); mostrar();
     $('statusNuvem').textContent = 'Salvo na nuvem - ' + usuario.email;
   }
 }
-/* Ao entrar: busca a nuvem, junta com o celular se precisar,
-   e fica escutando mudanca de outro aparelho em tempo real */
 async function carregarDaNuvem() {
   $('statusNuvem').textContent = 'Carregando da nuvem...';
   try {
@@ -406,7 +448,7 @@ async function carregarDaNuvem() {
     } else {
       dados.atualizadoEm = Date.now();
       pendente = true; gravarLocal();
-      salvarNaNuvem(); /* Primeira entrada: sobe os dados do celular */
+      salvarNaNuvem();
     }
   } catch (e) {
     pronto = true;
@@ -415,16 +457,14 @@ async function carregarDaNuvem() {
   ordenar();
   carregarCabecalho();
   mostrar();
-  /* Escuta: lancou em outro aparelho, aparece aqui sozinho */
   if (pararEscuta) pararEscuta();
   pararEscuta = onSnapshot(doc(db, 'usuarios', usuario.uid), (foto) => {
-    if (foto.metadata.hasPendingWrites) return; /* E o nosso proprio envio */
+    if (foto.metadata.hasPendingWrites) return;
     if (foto.exists() && foto.data().dados) receberDaNuvem(foto.data().dados);
   });
 }
 
 /* ===== LOGIN ===== */
-/* Traduz os erros mais comuns do Firebase */
 function erroAmigavel(e) {
   let mapa = {
     'auth/invalid-email': 'E-mail inválido.',
@@ -441,7 +481,6 @@ function erroAmigavel(e) {
 async function entrar() {
   let email = $('loginEmail').value.trim();
   if (!email) { $('erroLogin').textContent = 'Digite seu e-mail.'; return; }
-  /* Sessao lembrada do mesmo e-mail: o botao so libera a entrada */
   if (usuario && email.toLowerCase() === usuario.email.toLowerCase()) {
     liberado = true;
     $('telaLogin').style.display = 'none';
@@ -475,9 +514,6 @@ async function recuperarSenha() {
 async function sair() {
   if (confirm('Sair da conta?')) { liberado = false; await signOut(auth); }
 }
-/* Fica de olho: sessao lembrada espera tocar em Entrar.
-   Entrou de verdade, mostra o app e carrega da nuvem.
-   Saiu, volta pra tela de login */
 onAuthStateChanged(auth, async (u) => {
   usuario = u;
   pronto = false;
@@ -496,9 +532,6 @@ onAuthStateChanged(auth, async (u) => {
 });
 
 /* ===== TRAVA AO SAIR DO APP ===== */
-/* O celular guarda a pagina viva na memoria quando voce sai.
-   Sem isso, ao voltar ela continua liberada e parece que
-   entrou sozinho. Ficou mais de 1 minuto fora, trava de novo */
 let timerTrava = null;
 function travar() {
   if (!usuario || !liberado) return;
@@ -511,15 +544,12 @@ function travar() {
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
-    timerTrava = setTimeout(travar, 60000); /* 1 minuto fora do app */
+    timerTrava = setTimeout(travar, 60000);
   } else {
     clearTimeout(timerTrava);
   }
 });
-/* Voltou do cache de memoria do navegador: trava na hora */
 window.addEventListener('pageshow', (e) => { if (e.persisted) travar(); });
-/* Enter no teclado entra, mas o preenchimento automatico
-   do Google nao envia sozinho */
 ['loginEmail','loginSenha'].forEach(id => {
   $(id).addEventListener('keydown', (e) => {
     if (e.key === 'Enter') entrar();
@@ -531,14 +561,14 @@ function aba(nome) {
   document.querySelectorAll('.aba').forEach(e => e.classList.remove('ativa'));
   $(nome).classList.add('ativa');
   document.querySelectorAll('nav button').forEach(e => e.classList.remove('ativo'));
-  let mapa = {viagens:'btnViagens', abastecimentos:'btnAbastecimentos', despesas:'btnDespesas', fichaAba:'btnFicha'};
+  let mapa = {ponto:'btnPonto', viagens:'btnViagens', abastecimentos:'btnAbastecimentos',
+    despesas:'btnDespesas', manutencao:'btnManutencao', fichaAba:'btnFicha'};
   $(mapa[nome]).classList.add('ativo');
   window.scrollTo(0, 0);
 }
 
 /* ===== SALVAR E CARREGAR ===== */
 function limpar(ids) { ids.forEach(id => $(id).value = ''); }
-/* Marca que mudou, ordena, grava no celular, manda pra nuvem e redesenha */
 function salvar() {
   dados.atualizadoEm = Date.now();
   pendente = true;
@@ -553,8 +583,6 @@ function salvarCabecalho() {
     placa:$('placa').value, placaCarreta:$('placaCarreta').value,
     kmInicial:$('kmInicial').value
   };
-  /* Se nada mudou, nao marca como alteracao,
-     pra nao atropelar o que outro aparelho lancou */
   if (JSON.stringify(novo) === JSON.stringify(dados.cabecalho)) return;
   dados.cabecalho = novo;
   dados.atualizadoEm = Date.now();
@@ -595,8 +623,6 @@ function conferir(campos) {
 }
 
 /* ===== ADICIONAR OU EDITAR LANCAMENTOS ===== */
-/* Se estava editando, troca o item mantendo o codigo dele.
-   Se nao, entra como lancamento novo */
 function guardarItem(tipo, item) {
   if (editando && editando.tipo === tipo) {
     let i = dados[tipo].findIndex(x => x.id === editando.id);
@@ -652,7 +678,6 @@ function addDespesa() {
 }
 
 /* ===== EXCLUIR UM LANCAMENTO ===== */
-/* Guarda o codigo do excluido, pra ele nao voltar pelo outro aparelho */
 function apagar(tipo, i) {
   if (confirm('Excluir este lançamento?')) {
     let item = dados[tipo][i];
@@ -664,7 +689,6 @@ function apagar(tipo, i) {
 }
 
 /* ===== EDITAR UM LANCAMENTO ===== */
-/* Preenche o formulario com os dados do cartao tocado */
 function editar(tipo, i) {
   let item = dados[tipo][i];
   if (!item) return;
@@ -705,10 +729,11 @@ function cancelarEdicao() {
 }
 
 /* ===== ARQUIVAR O MES E COMECAR OUTRO ===== */
+/* Ponto e manutencao NAO sao arquivados nem zerados:
+   a jornada e a troca de oleo atravessam o mes */
 function novoMes() {
   salvarCabecalho();
   let mesTxt = (dados.cabecalho.mes || '').trim();
-  /* So aceita mes de 01 a 12 e ano com 4 numeros. Ex.: 12/2026 */
   if (!/^(0[1-9]|1[0-2])\/\d{4}$/.test(mesTxt)) {
     alert('Preencha o Mês/Ano nos Dados do mês no formato MM/AAAA, com mês de 01 a 12. Ex.: 12/2026');
     return;
@@ -721,7 +746,7 @@ function novoMes() {
     alert('Ainda estamos em ' + mesTxt + '.\n\nFinalize o mês atual primeiro: gere a ficha e salve em PDF.\n\nSó vai liberar arquivar e começar um novo mês quando virar o mês seguinte.');
     return;
   }
-  if (!confirm('Arquivar ' + mesTxt + ' no histórico e começar o mês atual?\n\nNada será apagado, você poderá consultar depois.')) return;
+  if (!confirm('Arquivar ' + mesTxt + ' no histórico e começar o mês atual?\n\nNada será apagado, você poderá consultar depois.\nPonto e manutenção continuam como estão.')) return;
   ordenar();
   let registro = {
     mes: mesTxt,
@@ -734,8 +759,6 @@ function novoMes() {
   let existe = dados.arquivo.findIndex(m => m.mes === mesTxt);
   if (existe >= 0) dados.arquivo[existe] = registro;
   else dados.arquivo.push(registro);
-  /* Marca os lancamentos arquivados como encerrados,
-     pra outro aparelho nao trazer eles de volta pro mes novo */
   ['viagens','abastecimentos','despesas'].forEach(tipo =>
     dados[tipo].forEach(item => { if (item.id) dados.excluidos.push(item.id); }));
   let c = dados.cabecalho;
@@ -763,14 +786,202 @@ function mediasDe(lista) {
   });
 }
 
+/* ===== PONTO ===== */
+function jornadaAtual() {
+  let j = dados.ponto.jornadas[dados.ponto.jornadas.length - 1];
+  return (j && !j.fim) ? j : null;
+}
+/* Km atual do caminhao: maior km ja lancado,
+   no abastecimento ou no ponto. Nao digita em lugar novo */
+function kmAtual() {
+  let kms = dados.abastecimentos.map(a => Number(a.km) || 0);
+  dados.ponto.jornadas.forEach(j => { kms.push(Number(j.kmInicio) || 0, Number(j.kmFim) || 0); });
+  return Math.max(0, ...kms);
+}
+/* Localizacao so no toque do botao, sem rastrear.
+   Sem internet guarda a coordenada e o nome da cidade fica vazio */
+function pegarLocal() {
+  return new Promise(resolve => {
+    if (!navigator.geolocation) return resolve({});
+    navigator.geolocation.getCurrentPosition(async p => {
+      let local = { lat: p.coords.latitude, lon: p.coords.longitude, cidade: '' };
+      try {
+        let r = await fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + local.lat + '&longitude=' + local.lon + '&localityLanguage=pt');
+        let d = await r.json();
+        local.cidade = (d.city || d.locality || '') +
+          (d.principalSubdivisionCode ? '/' + d.principalSubdivisionCode.split('-')[1] : '');
+      } catch (e) { }
+      resolve(local);
+    }, () => resolve({}), { timeout: 8000 });
+  });
+}
+async function baterPonto(acao) {
+  let agora = new Date().toISOString();
+  let local = await pegarLocal();
+  let j = jornadaAtual();
+  if (acao === 'iniciar') {
+    let km = prompt('Km do velocímetro ao iniciar:', kmAtual() || '');
+    if (km === null) return;
+    dados.ponto.jornadas.push({
+      id: novoId(), inicio: agora, fim: '',
+      kmInicio: Number(km) || 0, kmFim: 0,
+      localInicio: local, localFim: {}, eventos: [],
+      atualizadoEm: Date.now()
+    });
+  } else if (!j) { return; }
+  else if (acao === 'encerrar') {
+    let km = prompt('Km do velocímetro ao encerrar:', kmAtual() || '');
+    if (km === null) return;
+    j.fim = agora; j.kmFim = Number(km) || 0; j.localFim = local;
+    j.atualizadoEm = Date.now();
+  } else if (acao === 'voltar') {
+    let ev = j.eventos[j.eventos.length - 1];
+    if (ev && !ev.fim) { ev.fim = agora; ev.localFim = local; }
+    j.atualizadoEm = Date.now();
+  } else {
+    j.eventos.push({ tipo: acao, inicio: agora, fim: '', localInicio: local, localFim: {} });
+    j.atualizadoEm = Date.now();
+  }
+  salvar();
+}
+function apagarJornada(i) {
+  let j = dados.ponto.jornadas[i];
+  if (!j) return;
+  if (confirm('Excluir esta jornada do ponto?')) {
+    if (j.id) dados.excluidos.push(j.id);
+    dados.ponto.jornadas.splice(i, 1);
+    salvar();
+  }
+}
+function minutos(a, b) { return Math.max(0, Math.round((new Date(b) - new Date(a)) / 60000)); }
+function fmtMin(m) { return Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0'); }
+function resumoJornada(j) {
+  let fim = j.fim || new Date().toISOString();
+  let r = { total: minutos(j.inicio, fim), intervalo: 0, almoco: 0, espera: 0 };
+  j.eventos.forEach(ev => {
+    if (r[ev.tipo] !== undefined) r[ev.tipo] += minutos(ev.inicio, ev.fim || fim);
+  });
+  r.direcao = r.total - r.intervalo - r.almoco - r.espera;
+  return r;
+}
+function nomeLocal(l) {
+  if (!l) return '';
+  if (l.cidade) return ' - ' + esc(l.cidade);
+  if (l.lat) return ' - ' + l.lat.toFixed(4) + ', ' + l.lon.toFixed(4);
+  return '';
+}
+function mostrarPonto() {
+  let j = jornadaAtual();
+  let evAberto = j && j.eventos.length && !j.eventos[j.eventos.length - 1].fim
+    ? j.eventos[j.eventos.length - 1] : null;
+  let nomes = { intervalo: 'intervalo', almoco: 'almoço', espera: 'espera' };
+  $('statusPonto').innerHTML = !j
+    ? '<p>Fora de jornada.</p>'
+    : '<p><b>Em jornada</b> desde ' + new Date(j.inicio).toLocaleString('pt-BR') + nomeLocal(j.localInicio) +
+      (evAberto
+        ? '<br>Agora: <b>' + nomes[evAberto.tipo] + '</b> desde ' +
+          new Date(evAberto.inicio).toLocaleTimeString('pt-BR') + nomeLocal(evAberto.localInicio)
+        : '<br>Agora: <b>dirigindo / em viagem</b>') + '</p>';
+  $('botoesPonto').innerHTML = !j
+    ? '<button onclick="baterPonto(\'iniciar\')">Iniciar jornada</button>'
+    : evAberto
+      ? '<button onclick="baterPonto(\'voltar\')">Voltar do ' + nomes[evAberto.tipo] + '</button>'
+      : '<button onclick="baterPonto(\'intervalo\')">Intervalo</button>' +
+        '<button onclick="baterPonto(\'almoco\')">Almoço</button>' +
+        '<button onclick="baterPonto(\'espera\')">Espera (carga/descarga)</button>' +
+        '<button class="sec" onclick="baterPonto(\'encerrar\')">Encerrar jornada</button>';
+  let hoje = new Date().toDateString();
+  let doDia = dados.ponto.jornadas.filter(x => new Date(x.inicio).toDateString() === hoje);
+  let soma = { total: 0, direcao: 0, espera: 0, intervalo: 0, almoco: 0 };
+  doDia.forEach(x => {
+    let r = resumoJornada(x);
+    Object.keys(soma).forEach(k => soma[k] += r[k]);
+  });
+  $('resumoPonto').innerHTML =
+    '<div><small>Jornada</small><b>' + fmtMin(soma.total) + '</b></div>' +
+    '<div><small>Direção</small><b>' + fmtMin(soma.direcao) + '</b></div>' +
+    '<div><small>Espera</small><b>' + fmtMin(soma.espera) + '</b></div>' +
+    '<div><small>Intervalo + almoço</small><b>' + fmtMin(soma.intervalo + soma.almoco) + '</b></div>';
+  $('qtdJornadas').textContent = 'Ver jornadas registradas (' + dados.ponto.jornadas.length + ')';
+  $('listaJornadas').innerHTML = dados.ponto.jornadas.map((x, i) => ({ x: x, i: i })).reverse().map(o => {
+    let r = resumoJornada(o.x);
+    return '<div class="cartao"><button class="x" onclick="apagarJornada(' + o.i + ')">×</button>' +
+      '<b>' + new Date(o.x.inicio).toLocaleString('pt-BR') + nomeLocal(o.x.localInicio) + '</b><br>' +
+      (o.x.fim ? 'Fim ' + new Date(o.x.fim).toLocaleString('pt-BR') + nomeLocal(o.x.localFim) : 'Em andamento') +
+      '<br>Jornada ' + fmtMin(r.total) + ' | Direção ' + fmtMin(r.direcao) + ' | Espera ' + fmtMin(r.espera) +
+      '<br>Intervalo ' + fmtMin(r.intervalo) + ' | Almoço ' + fmtMin(r.almoco) +
+      '<br>Km ' + (o.x.kmInicio || '-') + ' a ' + (o.x.kmFim || '-') + '</div>';
+  }).join('') || '<div class="cartao">Nenhuma ainda</div>';
+}
+
+/* ===== MANUTENCAO ===== */
+/* Scania: principal a cada 45.000 km, intermediaria de
+   combustivel 20.000 km depois da principal */
+function proximaManutencao() {
+  let m = dados.manutencao;
+  if (!m.kmUltimaPrincipal) return null;
+  let kmInter = m.kmUltimaPrincipal + m.intInter;
+  let kmPrincipal = m.kmUltimaPrincipal + m.intPrincipal;
+  return (!m.intermediariaFeita && kmInter < kmPrincipal)
+    ? { tipo: 'Intermediária: filtros de combustível', km: kmInter }
+    : { tipo: 'Principal: óleo, filtro de óleo e combustível', km: kmPrincipal };
+}
+function mostrarManutencao() {
+  let m = dados.manutencao, prox = proximaManutencao(), atual = kmAtual();
+  let html;
+  if (!prox) {
+    html = '<div class="cartao">Informe o km da última troca principal na aba Manutenção.</div>';
+  } else {
+    let falta = prox.km - atual;
+    let cor = falta < 0 ? '#c0392b' : falta <= 2000 ? '#d4a017' : '#176b3a';
+    let texto = falta < 0
+      ? 'VENCIDA há ' + Math.abs(falta).toLocaleString('pt-BR') + ' km'
+      : 'faltam ' + falta.toLocaleString('pt-BR') + ' km';
+    html = '<div class="cartao" style="border-left:8px solid ' + cor + '"><b>' + prox.tipo + '</b><br>' +
+      'Troca aos ' + prox.km.toLocaleString('pt-BR') + ' km, ' + texto +
+      '<br>Km atual considerado: ' + atual.toLocaleString('pt-BR') + '</div>';
+  }
+  $('alertaManutencao').innerHTML = html;
+  $('alertaManutencaoPonto').innerHTML = html;
+  if (document.activeElement.id !== 'mKmPrincipal') $('mKmPrincipal').value = m.kmUltimaPrincipal || '';
+  if (document.activeElement.id !== 'mIntPrincipal') $('mIntPrincipal').value = m.intPrincipal;
+  if (document.activeElement.id !== 'mIntInter') $('mIntInter').value = m.intInter;
+  $('listaManutencao').innerHTML = m.historico.slice().reverse().map(h =>
+    '<div class="cartao"><b>' + esc(h.tipo) + '</b> - ' + new Date(h.data).toLocaleDateString('pt-BR') +
+    '<br>Km ' + Number(h.km).toLocaleString('pt-BR') + '</div>'
+  ).join('') || '<div class="cartao">Nenhuma ainda</div>';
+}
+function salvarManutencao() {
+  dados.manutencao.kmUltimaPrincipal = Number($('mKmPrincipal').value) || 0;
+  dados.manutencao.intPrincipal = Number($('mIntPrincipal').value) || 45000;
+  dados.manutencao.intInter = Number($('mIntInter').value) || 20000;
+  dados.manutencao.atualizadoEm = Date.now();
+  salvar();
+  alert('Configuração salva!');
+}
+function fizManutencao(tipo) {
+  let km = prompt('Km em que fez a manutenção:', kmAtual() || '');
+  if (km === null || !Number(km)) return;
+  km = Number(km);
+  if (tipo === 'principal') {
+    dados.manutencao.kmUltimaPrincipal = km;
+    dados.manutencao.intermediariaFeita = false;
+  } else {
+    dados.manutencao.intermediariaFeita = true;
+  }
+  dados.manutencao.atualizadoEm = Date.now();
+  dados.manutencao.historico.push({
+    id: novoId(), tipo: tipo, km: km,
+    data: new Date().toISOString(), atualizadoEm: Date.now()
+  });
+  salvar();
+}
+
 /* ===== DESENHAR A TELA ===== */
 function mostrar() {
   let ms = mediasDe(dados.abastecimentos);
   $('rFretes').textContent = moeda(dados.viagens.reduce((s,v) => s + v.frete, 0));
   $('rPedagios').textContent = moeda(dados.viagens.reduce((s,v) => s + v.pedagio, 0));
-  /* Media do resumo: km rodado dividido pelos litros,
-     sem contar os litros do primeiro abastecimento,
-     porque eles foram gastos antes de comecar a conta */
   let diesel = dados.abastecimentos.filter(a => a.tipo === 'Diesel');
   let kmRodado = diesel.length > 1 ? diesel[diesel.length-1].km - diesel[0].km : 0;
   let litros = diesel.slice(1).reduce((s,a) => s + a.litros, 0);
@@ -805,6 +1016,9 @@ function mostrar() {
   $('historico').innerHTML = dados.arquivo.length
     ? dados.arquivo.map((m,i) => '<option value="' + i + '">' + esc(m.mes) + ' - ' + m.viagens.length + ' viagens</option>').join('')
     : '<option value="">Nenhum mês arquivado ainda</option>';
+
+  mostrarPonto();
+  mostrarManutencao();
 }
 
 /* ===== MONTAR A FICHA DA DL ===== */
@@ -897,8 +1111,6 @@ function verHistorico() {
 }
 
 /* ===== LIGA AS FUNCOES NOS BOTOES ===== */
-/* Como o script e module, as funcoes ficam escondidas.
-   Isso aqui expoe elas pros onclick do HTML enxergarem */
 window.aba = aba;
 window.salvarCabecalho = salvarCabecalho;
 window.addViagem = addViagem;
@@ -914,6 +1126,10 @@ window.entrar = entrar;
 window.criarConta = criarConta;
 window.recuperarSenha = recuperarSenha;
 window.sair = sair;
+window.baterPonto = baterPonto;
+window.apagarJornada = apagarJornada;
+window.salvarManutencao = salvarManutencao;
+window.fizManutencao = fizManutencao;
 
 /* ===== INICIO ===== */
 ordenar();
@@ -922,10 +1138,4 @@ mostrar();
 </script>
 </body>
 </html>
-<!-- Ficha de Acerto - Versao 6
-     Atualizacoes ate aqui: barra DE/PARA centralizada, sincronizacao
-     offline e entre aparelhos, media do resumo corrigida, abastecimento
-     no mesmo dia por km, mes invalido barrado, texto com simbolos tratado,
-     Enter no login, edicao de viagens, abastecimentos, despesas e vales,
-     login esperando o toque em Entrar, trava ao sair do app e login
-     sem envio automatico do Google -->
+<!-- Ficha de Acerto - Versao 7 -->
