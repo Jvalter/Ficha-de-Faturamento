@@ -95,8 +95,6 @@ td.r{text-align:right}
 <body>
 
 <!-- ===== TELA DE LOGIN ===== -->
-<!-- Sem form de proposito, pra o preenchimento automatico
-     do Google nao enviar sozinho -->
 <div id="telaLogin">
   <div class="caixa">
     <h1>Ficha de Acerto</h1>
@@ -109,7 +107,7 @@ td.r{text-align:right}
     <button class="sec" onclick="criarConta()">Criar conta</button>
     <a class="linkSenha" href="#" onclick="recuperarSenha();return false">Esqueci minha senha</a>
     <div id="erroLogin"></div>
-    <div id="versaoLogin">Versão 10</div>
+    <div id="versaoLogin">Versão 11</div>
   </div>
 </div>
 
@@ -474,7 +472,9 @@ function erroAmigavel(e) {
   };
   return mapa[e.code] || 'Deu erro: ' + e.code;
 }
-/* Senha conferida toda vez, mesmo com sessao lembrada */
+/* Senha conferida toda vez. Depois de conferir, abre a tela aqui mesmo,
+   sem esperar o aviso do Firebase: se ja estava logado com o mesmo
+   usuario, esse aviso nao vem e a tela ficava presa no "Entrando..." */
 async function entrar() {
   let email = $('loginEmail').value.trim();
   let senha = $('loginSenha').value;
@@ -483,16 +483,22 @@ async function entrar() {
   $('erroLogin').textContent = 'Entrando...';
   liberado = true;
   try {
-    await signInWithEmailAndPassword(auth, email, senha);
+    let cred = await signInWithEmailAndPassword(auth, email, senha);
+    usuario = cred.user;
     $('erroLogin').textContent = '';
+    $('telaLogin').style.display = 'none';
+    await carregarDaNuvem();
   } catch (e) { liberado = false; $('erroLogin').textContent = erroAmigavel(e); }
 }
 async function criarConta() {
   $('erroLogin').textContent = 'Criando conta...';
   liberado = true;
   try {
-    await createUserWithEmailAndPassword(auth, $('loginEmail').value.trim(), $('loginSenha').value);
+    let cred = await createUserWithEmailAndPassword(auth, $('loginEmail').value.trim(), $('loginSenha').value);
+    usuario = cred.user;
     $('erroLogin').textContent = '';
+    $('telaLogin').style.display = 'none';
+    await carregarDaNuvem();
   } catch (e) { liberado = false; $('erroLogin').textContent = erroAmigavel(e); }
 }
 async function recuperarSenha() {
@@ -1162,4 +1168,4 @@ mostrar();
 </script>
 </body>
 </html>
-<!-- Ficha de Acerto - Versao 10 -->
+<!-- Ficha de Acerto - Versao 11 -->
