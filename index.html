@@ -107,11 +107,12 @@ td.r{text-align:right}
     <button class="sec" onclick="criarConta()">Criar conta</button>
     <a class="linkSenha" href="#" onclick="recuperarSenha();return false">Esqueci minha senha</a>
     <div id="erroLogin"></div>
-    <div id="versaoLogin">Versão 7</div>
+    <div id="versaoLogin">Versão 8</div>
   </div>
 </div>
 
 <!-- ===== TOPO E MENU DE ABAS ===== -->
+<!-- Ordem por frequencia de uso: ponto todo dia, ficha uma vez por mes -->
 <header>
 <h1>Ficha de Acerto</h1>
 <div id="statusNuvem">Conectando...</div>
@@ -127,7 +128,24 @@ td.r{text-align:right}
 </nav>
 <main>
 
-<!-- ===== RESUMO DO MES E DADOS DO CABECALHO ===== -->
+<!-- ===== ABA DO PONTO: tela principal ===== -->
+<!-- Controle pessoal, nao vai pra ficha da empresa.
+     Resumo do mes fica so aqui, nao aparece nas outras abas -->
+<div id="ponto" class="aba ativa">
+<section>
+<h2>Folha de ponto</h2>
+<div id="statusPonto"></div>
+<div id="botoesPonto"></div>
+</section>
+<section>
+<h2>Manutenção</h2>
+<div id="alertaManutencaoPonto"></div>
+</section>
+<section>
+<h2>Resumo de hoje</h2>
+<div class="resumo" id="resumoPonto"></div>
+<details><summary id="qtdJornadas"></summary><div id="listaJornadas"></div></details>
+</section>
 <section>
 <h2>Resumo do mês</h2>
 <div class="resumo">
@@ -146,23 +164,6 @@ td.r{text-align:right}
 <div><label>KM inicial do mês</label><input id="kmInicial" type="number" oninput="salvarCabecalho()"></div>
 </div>
 </details>
-</section>
-
-<!-- ===== ABA DO PONTO (controle pessoal, nao vai pra ficha) ===== -->
-<div id="ponto" class="aba ativa">
-<section>
-<h2>Manutenção</h2>
-<div id="alertaManutencaoPonto"></div>
-</section>
-<section>
-<h2>Folha de ponto</h2>
-<div id="statusPonto"></div>
-<div id="botoesPonto"></div>
-</section>
-<section>
-<h2>Resumo de hoje</h2>
-<div class="resumo" id="resumoPonto"></div>
-<details><summary id="qtdJornadas"></summary><div id="listaJornadas"></div></details>
 </section>
 </div>
 
@@ -302,7 +303,6 @@ function lerLocal() {
 function novoId() {
   return (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
 }
-/* Garante que todas as gavetas existem, venha de onde vier */
 function arrumar(d) {
   d = d || {};
   if (!d.cabecalho) d.cabecalho = {};
@@ -312,7 +312,6 @@ function arrumar(d) {
   if (!Array.isArray(d.arquivo)) d.arquivo = [];
   if (!Array.isArray(d.excluidos)) d.excluidos = [];
   if (!d.atualizadoEm) d.atualizadoEm = 0;
-  /* Gavetas novas da versao 7: ponto e manutencao */
   if (!d.ponto || !Array.isArray(d.ponto.jornadas)) d.ponto = { jornadas: [] };
   if (!d.manutencao) d.manutencao = {};
   if (!d.manutencao.kmUltimaPrincipal) d.manutencao.kmUltimaPrincipal = 0;
@@ -364,12 +363,11 @@ function ordenar() {
   dados.ponto.jornadas.sort((a, b) => (a.inicio || '').localeCompare(b.inicio || ''));
 }
 
-/* ===== JUNTAR DUAS VERSOES (celular + nuvem, ou dois aparelhos) ===== */
+/* ===== JUNTAR DUAS VERSOES ===== */
 function juntarListas(a, b, excluidos) {
   let mapa = {};
   a.concat(b).forEach(item => {
     if (!item.id || excluidos[item.id]) return;
-    /* Mesmo codigo nos dois lados: fica a versao mexida por ultimo */
     if (!mapa[item.id] || (item.atualizadoEm || 0) >= (mapa[item.id].atualizadoEm || 0)) mapa[item.id] = item;
   });
   return Object.values(mapa);
@@ -383,8 +381,6 @@ function juntar(local, nuvem) {
   nuvem.arquivo.concat(local.arquivo).forEach(m => {
     if (!arquivo[m.mes] || (m.atualizadoEm || 0) >= (arquivo[m.mes].atualizadoEm || 0)) arquivo[m.mes] = m;
   });
-  /* Manutencao: configuracao da versao mexida por ultimo,
-     historico juntado dos dois lados */
   let manMaisNova = local.manutencao.atualizadoEm >= nuvem.manutencao.atualizadoEm
     ? local.manutencao : nuvem.manutencao;
   let manutencao = Object.assign({}, manMaisNova, {
@@ -598,14 +594,12 @@ function carregarCabecalho() {
   $('kmInicial').value = dados.cabecalho.kmInicial || '';
 }
 
-/* ===== CALCULO DA ESTADIA ===== */
 function horas(a, b) {
   if (!a || !b) return '';
   let h = (new Date(b) - new Date(a)) / 36e5;
   return h > 0 ? h.toFixed(1).replace('.', ',') + ' h' : '';
 }
 
-/* ===== CONFERENCIA DOS CAMPOS OBRIGATORIOS ===== */
 function conferir(campos) {
   let faltando = [];
   campos.forEach(c => {
@@ -677,7 +671,6 @@ function addDespesa() {
   alert(editou ? 'Lançamento alterado!' : 'Lançamento salvo!');
 }
 
-/* ===== EXCLUIR UM LANCAMENTO ===== */
 function apagar(tipo, i) {
   if (confirm('Excluir este lançamento?')) {
     let item = dados[tipo][i];
@@ -688,7 +681,6 @@ function apagar(tipo, i) {
   }
 }
 
-/* ===== EDITAR UM LANCAMENTO ===== */
 function editar(tipo, i) {
   let item = dados[tipo][i];
   if (!item) return;
@@ -728,9 +720,8 @@ function cancelarEdicao() {
   $('cancDespesa').style.display = 'none';
 }
 
-/* ===== ARQUIVAR O MES E COMECAR OUTRO ===== */
-/* Ponto e manutencao NAO sao arquivados nem zerados:
-   a jornada e a troca de oleo atravessam o mes */
+/* ===== ARQUIVAR O MES ===== */
+/* Ponto e manutencao nao sao zerados */
 function novoMes() {
   salvarCabecalho();
   let mesTxt = (dados.cabecalho.mes || '').trim();
@@ -775,7 +766,6 @@ function novoMes() {
   alert(mesTxt + ' arquivado!\nNovo mês iniciado: ' + c.mes);
 }
 
-/* ===== MEDIA DE CONSUMO DO DIESEL ===== */
 function mediasDe(lista) {
   let ultimo = null;
   return lista.map(a => {
@@ -791,15 +781,11 @@ function jornadaAtual() {
   let j = dados.ponto.jornadas[dados.ponto.jornadas.length - 1];
   return (j && !j.fim) ? j : null;
 }
-/* Km atual do caminhao: maior km ja lancado,
-   no abastecimento ou no ponto. Nao digita em lugar novo */
 function kmAtual() {
   let kms = dados.abastecimentos.map(a => Number(a.km) || 0);
   dados.ponto.jornadas.forEach(j => { kms.push(Number(j.kmInicio) || 0, Number(j.kmFim) || 0); });
   return Math.max(0, ...kms);
 }
-/* Localizacao so no toque do botao, sem rastrear.
-   Sem internet guarda a coordenada e o nome da cidade fica vazio */
 function pegarLocal() {
   return new Promise(resolve => {
     if (!navigator.geolocation) return resolve({});
@@ -915,8 +901,6 @@ function mostrarPonto() {
 }
 
 /* ===== MANUTENCAO ===== */
-/* Scania: principal a cada 45.000 km, intermediaria de
-   combustivel 20.000 km depois da principal */
 function proximaManutencao() {
   let m = dados.manutencao;
   if (!m.kmUltimaPrincipal) return null;
@@ -1042,7 +1026,6 @@ function gerarFichaDe(cab, viagensBrutas, abastecimentosBrutos, despesasBrutas) 
   let listaVales = despesas.filter(d => d.tipo === 'Vale');
   let html = '';
 
-  /* ----- FRENTE ----- */
   html += '<div class="pagina">';
   html += '<div class="dlTopo"><div class="dlLogo">DL<small>TRANSPORTES</small></div><div class="dlDados">';
   html += '<div class="linha"><span>Motorista</span><span class="preenchido">' + esc(cab.motorista) + '</span></div>';
@@ -1069,7 +1052,6 @@ function gerarFichaDe(cab, viagensBrutas, abastecimentosBrutos, despesasBrutas) 
     tabelaHistorico(listaVales.slice(5, 10), 5, false) + '</div>';
   html += '</div>';
 
-  /* ----- VERSO ----- */
   html += '<div class="pagina">';
   html += '<div class="kmInicial"><h3 class="esq">ABASTECIMENTO CAVALO (Óleo Diesel)</h3><span>KM INICIAL:</span><div class="caixa">' + esc(cab.kmInicial) + '</div></div>';
   html += '<table><tr><th style="width:13%">DATA</th><th>POSTO</th><th style="width:14%">LITROS</th><th style="width:20%">KM VELOCÍMETRO</th></tr>';
@@ -1138,4 +1120,4 @@ mostrar();
 </script>
 </body>
 </html>
-<!-- Ficha de Acerto - Versao 7 -->
+<!-- Ficha de Acerto - Versao 8 -->
