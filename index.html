@@ -23,6 +23,7 @@ nav button.ativo{background:#fff;color:#176b3a}
 main{max-width:900px;margin:auto;padding:10px}
 section{background:#fff;border-radius:12px;padding:14px;margin:10px 0}
 h2{margin:4px 0 10px;color:#176b3a;font-size:20px}
+h3.bloco{margin:18px 0 2px;color:#176b3a;font-size:16px;border-top:1px solid #ddd;padding-top:12px}
 label{display:block;font-size:13px;margin-top:8px;color:#444}
 label b{color:#c0392b}
 input,select{min-width:0;width:100%;padding:12px;border:1px solid #bbb;border-radius:8px;font-size:16px;background:#fff}
@@ -41,6 +42,7 @@ details{margin-top:14px;border-top:1px solid #ddd;padding-top:10px}
 summary{font-weight:bold;color:#176b3a;padding:8px 0;font-size:16px}
 .cartao{position:relative;background:#f7f7f7;border:1px solid #e0e0e0;border-radius:10px;padding:10px 72px 10px 10px;margin:8px 0;font-size:14px;line-height:1.5;word-break:break-word}
 .cartao b{font-size:15px}
+.cartao .aviso{color:#b8860b;font-weight:bold}
 .duasListas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .duasListas h3{margin:6px 0;color:#176b3a;font-size:15px;text-align:center}
 .duasListas .cartao{padding:8px 68px 8px 8px;font-size:12px}
@@ -101,7 +103,7 @@ td.r{text-align:right}
     <button class="sec" onclick="criarConta()">Criar conta</button>
     <a class="linkSenha" href="#" onclick="recuperarSenha();return false">Esqueci minha senha</a>
     <div id="erroLogin"></div>
-    <div id="versaoLogin">Versão 13</div>
+    <div id="versaoLogin">Versão 14</div>
   </div>
 </div>
 
@@ -169,8 +171,20 @@ td.r{text-align:right}
 <div><label>Destino <b>*</b></label><input id="vDestino"></div>
 <div><label>Valor do frete <b>*</b></label><input id="vFrete" type="number" step="0.01"></div>
 <div><label>Pedágio</label><input id="vPedagio" type="number" step="0.01"></div>
-<div><label>Chegada estadia</label><input id="vChegada" type="datetime-local"></div>
-<div><label>Saída estadia</label><input id="vSaida" type="datetime-local"></div>
+</div>
+<h3 class="bloco">📦 Contêiner</h3>
+<div class="grid">
+<div><label>Nº do contêiner / booking</label><input id="vContainer" placeholder="Ex.: MSKU1234567"></div>
+<div><label>Data da coleta</label><input id="vDataColeta" type="date"></div>
+<div><label>Local da coleta</label><input id="vLocalColeta" placeholder="Ex.: Paranaguá/PR"></div>
+<div><label>Data e hora da baixa</label><input id="vBaixa" type="datetime-local"></div>
+</div>
+<h3 class="bloco">🏭 Frigorífico</h3>
+<div class="grid">
+<div><label>Entrada no frigorífico</label><input id="vChegada" type="datetime-local"></div>
+<div><label>Saída do frigorífico</label><input id="vSaida" type="datetime-local"></div>
+<div><label>Km coleta → frigorífico</label><input id="vKmColetaFrig" type="number" step="0.01"></div>
+<div><label>Km frigorífico → porto</label><input id="vKmFrigPorto" type="number" step="0.01"></div>
 </div>
 <button id="btnViagem" onclick="addViagem()">Salvar viagem</button>
 <button id="cancViagem" class="sec" style="display:none" onclick="cancelarEdicao()">Cancelar edição</button>
@@ -612,11 +626,18 @@ function addViagem() {
     data: $('vData').value, cte: $('vCte').value.trim(), emb: $('vEmb').value.trim(),
     origem: $('vOrigem').value.trim(), destino: $('vDestino').value.trim(),
     frete: Number($('vFrete').value) || 0, pedagio: Number($('vPedagio').value) || 0,
-    chegada: $('vChegada').value, saida: $('vSaida').value
+    container: $('vContainer').value.trim().toUpperCase(),
+    dataColeta: $('vDataColeta').value, localColeta: $('vLocalColeta').value.trim(),
+    baixa: $('vBaixa').value,
+    chegada: $('vChegada').value, saida: $('vSaida').value,
+    kmColetaFrig: Number($('vKmColetaFrig').value) || 0,
+    kmFrigPorto: Number($('vKmFrigPorto').value) || 0
   };
   let editou = guardarItem('viagens', item);
   salvar();
-  limpar(['vCte','vEmb','vOrigem','vDestino','vFrete','vPedagio','vChegada','vSaida']);
+  limpar(['vCte','vEmb','vOrigem','vDestino','vFrete','vPedagio',
+    'vContainer','vDataColeta','vLocalColeta','vBaixa',
+    'vChegada','vSaida','vKmColetaFrig','vKmFrigPorto']);
   alert(editou ? 'Viagem alterada!' : 'Viagem salva!');
 }
 function addAbastecimento() {
@@ -662,8 +683,15 @@ function editar(tipo, i) {
     $('vData').value = item.data || ''; $('vCte').value = item.cte || '';
     $('vEmb').value = item.emb || ''; $('vOrigem').value = item.origem || '';
     $('vDestino').value = item.destino || ''; $('vFrete').value = item.frete || '';
-    $('vPedagio').value = item.pedagio || ''; $('vChegada').value = item.chegada || '';
+    $('vPedagio').value = item.pedagio || '';
+    $('vContainer').value = item.container || '';
+    $('vDataColeta').value = item.dataColeta || '';
+    $('vLocalColeta').value = item.localColeta || '';
+    $('vBaixa').value = item.baixa || '';
+    $('vChegada').value = item.chegada || '';
     $('vSaida').value = item.saida || '';
+    $('vKmColetaFrig').value = item.kmColetaFrig || '';
+    $('vKmFrigPorto').value = item.kmFrigPorto || '';
     $('btnViagem').textContent = 'Salvar alteração da viagem';
     $('cancViagem').style.display = 'block';
     aba('viagens');
@@ -990,6 +1018,40 @@ function mostrarResumoMes() {
   $('rDespesas').textContent = moeda(dados.despesas.filter(d => d.tipo === 'Despesa').reduce((s,d) => s + d.valor, 0)) + ' / ' + moeda(dados.despesas.filter(d => d.tipo === 'Vale').reduce((s,d) => s + d.valor, 0));
 }
 
+/* Cartao da viagem com contêiner, frigorífico e km */
+function fmtDataHora(txt) {
+  if (!txt) return '';
+  let d = new Date(txt);
+  return d.toLocaleDateString('pt-BR') + ' ' +
+    d.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+}
+function detalhesViagem(v) {
+  let html = '';
+  if (v.container || v.dataColeta || v.localColeta || v.baixa) {
+    html += '<br>📦 ' + esc(v.container || 'Contêiner');
+    if (v.dataColeta) html += ' - coletado ' + dataBR(v.dataColeta);
+    if (v.localColeta) html += ' em ' + esc(v.localColeta);
+    if (v.baixa) html += ' - baixa ' + fmtDataHora(v.baixa);
+    else if (v.container || v.dataColeta) html += '<br><span class="aviso">⚠️ Contêiner sem baixa</span>';
+  }
+  if (v.chegada || v.saida) {
+    html += '<br>🏭 Frigorífico: ' + (v.chegada ? fmtDataHora(v.chegada) : '?') +
+      ' às ' + (v.saida ? fmtDataHora(v.saida) : '?');
+    if (v.chegada && v.saida) {
+      let min = minutos(v.chegada, v.saida);
+      let estadia = Math.max(0, min - 5 * 60);
+      html += ' = ' + fmtMin(min) + ' dentro' +
+        (estadia > 0 ? ' (' + fmtMin(estadia) + ' de estadia)' : ' (sem estadia)');
+    }
+  }
+  let km1 = Number(v.kmColetaFrig) || 0, km2 = Number(v.kmFrigPorto) || 0;
+  if (km1 || km2) {
+    html += '<br>🛣️ Km: ' + km1.toLocaleString('pt-BR') + ' + ' +
+      km2.toLocaleString('pt-BR') + ' = ' + (km1 + km2).toLocaleString('pt-BR') + ' km';
+  }
+  return html;
+}
+
 function mostrar() {
   let ms = mediasDe(dados.abastecimentos);
   mostrarResumoMes();
@@ -998,7 +1060,8 @@ function mostrar() {
   $('listaViagens').innerHTML = dados.viagens.map((v,i) =>
     '<div class="cartao"><button class="editar" onclick="editar(\'viagens\',' + i + ')">✎</button><button class="x" onclick="apagar(\'viagens\',' + i + ')">×</button>' +
     '<b>' + dataBR(v.data) + ' - ' + esc(v.origem) + ' → ' + esc(v.destino) + '</b><br>' +
-    'Frete ' + moeda(v.frete) + ' | Pedágio ' + moeda(v.pedagio) + ' | Estadia ' + (horas(v.chegada, v.saida) || '-') + '</div>'
+    'Frete ' + moeda(v.frete) + ' | Pedágio ' + moeda(v.pedagio) +
+    detalhesViagem(v) + '</div>'
   ).join('');
 
   $('qtdAbastecimentos').textContent = 'Ver abastecimentos lançados (' + dados.abastecimentos.length + ')';
@@ -1181,4 +1244,4 @@ mostrar();
 </script>
 </body>
 </html>
-<!-- Ficha de Acerto - Versao 13 -->
+<!-- Ficha de Acerto - Versao 14 -->
