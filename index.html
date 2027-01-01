@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<!-- Configuracoes basicas da pagina: acentos e tamanho no celular -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ficha de Acerto</title>
@@ -10,8 +9,8 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#176b3a">
 <meta name="mobile-web-app-capable" content="yes">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
-/* ===== ESTILO GERAL DO APLICATIVO ===== */
 *{box-sizing:border-box}
 body{font-family:Arial,sans-serif;margin:0;background:#eef2ee;color:#222;overflow-x:hidden;padding-bottom:20px}
 header{background:#176b3a;color:#fff;padding:12px;text-align:center}
@@ -48,8 +47,6 @@ summary{font-weight:bold;color:#176b3a;padding:8px 0;font-size:16px}
 .duasListas .cartao b{font-size:13px}
 .x{position:absolute;top:6px;right:6px;width:28px;height:28px;padding:0;margin:0;background:#c0392b;border-radius:50%;font-size:15px}
 .editar{position:absolute;top:6px;right:40px;width:28px;height:28px;padding:0;margin:0;background:#e67e22;border-radius:50%;font-size:14px}
-
-/* ===== TELA DE LOGIN ===== */
 #telaLogin{position:fixed;inset:0;background:#176b3a;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
 #telaLogin .caixa{background:#fff;border-radius:14px;padding:22px;width:100%;max-width:380px}
 #telaLogin h1{color:#176b3a;text-align:center;margin:0 0 4px;font-size:24px}
@@ -57,8 +54,6 @@ summary{font-weight:bold;color:#176b3a;padding:8px 0;font-size:16px}
 #erroLogin{color:#c0392b;font-size:14px;text-align:center;min-height:18px;margin-top:10px}
 .linkSenha{display:block;text-align:center;margin-top:14px;color:#176b3a;font-size:14px}
 #versaoLogin{text-align:center;color:#999;font-size:12px;margin-top:14px}
-
-/* ===== ESTILO DA FICHA GERADA, IGUAL A FOLHA DA DL ===== */
 #ficha{display:none;background:#fff;color:#000;padding:8px;overflow-x:auto}
 .pagina{width:794px;max-width:none;margin:0 auto 16px;background:#fff;padding:18px 22px}
 .dlTopo{display:flex;gap:18px;align-items:flex-start;margin-bottom:8px}
@@ -94,7 +89,6 @@ td.r{text-align:right}
 </head>
 <body>
 
-<!-- ===== TELA DE LOGIN ===== -->
 <div id="telaLogin">
   <div class="caixa">
     <h1>Ficha de Acerto</h1>
@@ -107,11 +101,10 @@ td.r{text-align:right}
     <button class="sec" onclick="criarConta()">Criar conta</button>
     <a class="linkSenha" href="#" onclick="recuperarSenha();return false">Esqueci minha senha</a>
     <div id="erroLogin"></div>
-    <div id="versaoLogin">Versão 11</div>
+    <div id="versaoLogin">Versão 13</div>
   </div>
 </div>
 
-<!-- ===== TOPO E MENU DE ABAS ===== -->
 <header>
 <h1>Ficha de Acerto</h1>
 <div id="statusNuvem">Conectando...</div>
@@ -127,7 +120,6 @@ td.r{text-align:right}
 </nav>
 <main>
 
-<!-- ===== ABA DO PONTO: tela principal ===== -->
 <div id="ponto" class="aba ativa">
 <section>
 <h2>Folha de ponto</h2>
@@ -147,6 +139,7 @@ td.r{text-align:right}
 <h2>Resumo do mês</h2>
 <div class="resumo">
 <div><small>Fretes</small><b id="rFretes"></b></div>
+<div><small id="rotuloComissao">Comissão (11,16%)</small><b id="rComissao"></b></div>
 <div><small>Pedágios</small><b id="rPedagios"></b></div>
 <div><small>Média diesel</small><b id="rMedia"></b></div>
 <div><small>Despesas / Vales</small><b id="rDespesas"></b></div>
@@ -159,12 +152,12 @@ td.r{text-align:right}
 <div><label>Placa cavalo</label><input id="placa" oninput="salvarCabecalho()"></div>
 <div><label>Placa carreta</label><input id="placaCarreta" oninput="salvarCabecalho()"></div>
 <div><label>KM inicial do mês</label><input id="kmInicial" type="number" oninput="salvarCabecalho()"></div>
+<div><label>Comissão (%)</label><input id="comissaoPercentual" type="number" step="0.01" value="11.16" oninput="salvarCabecalho()"></div>
 </div>
 </details>
 </section>
 </div>
 
-<!-- ===== ABA DE VIAGENS ===== -->
 <div id="viagens" class="aba">
 <section>
 <h2>Nova viagem</h2>
@@ -185,7 +178,6 @@ td.r{text-align:right}
 </section>
 </div>
 
-<!-- ===== ABA DE ABASTECIMENTOS ===== -->
 <div id="abastecimentos" class="aba">
 <section>
 <h2>Novo abastecimento</h2>
@@ -209,7 +201,6 @@ td.r{text-align:right}
 </section>
 </div>
 
-<!-- ===== ABA DE DESPESAS E VALES ===== -->
 <div id="despesas" class="aba">
 <section>
 <h2>Despesa ou vale</h2>
@@ -225,7 +216,6 @@ td.r{text-align:right}
 </section>
 </div>
 
-<!-- ===== ABA DE MANUTENCAO ===== -->
 <div id="manutencao" class="aba">
 <section>
 <h2>Manutenção do caminhão</h2>
@@ -243,11 +233,11 @@ td.r{text-align:right}
 </section>
 </div>
 
-<!-- ===== ABA DA FICHA E DO HISTORICO ===== -->
 <div id="fichaAba" class="aba">
 <section>
 <h2>Fechar o mês</h2>
 <button onclick="gerarFicha()">Gerar ficha frente e verso</button>
+<button onclick="gerarJPEG()">Gerar imagem JPEG (frente e verso)</button>
 <button class="sec" onclick="window.print()">Imprimir / salvar em PDF</button>
 <button class="sec" onclick="novoMes()">Arquivar e começar novo mês</button>
 </section>
@@ -263,14 +253,12 @@ td.r{text-align:right}
 <div id="ficha"></div>
 
 <script type="module">
-/* ===== IMPORTA AS PECAS DO FIREBASE ===== */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, onSnapshot }
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
-/* ===== CONFIGURACAO DO SEU PROJETO NO FIREBASE ===== */
 const firebaseConfig = {
   apiKey: "AIzaSyC6pJS6tAdF-sDG3UBoTTkK4YHia4kZn-k",
   authDomain: "ficha-de-faturamento.firebaseapp.com",
@@ -288,14 +276,11 @@ let timerNuvem = null;
 let pararEscuta = null;
 let liberado = false;
 let editando = null;
+let fichaGerada = false;
 
-/* ===== DADOS SALVOS NO CELULAR ===== */
 function lerLocal() {
-  try {
-    return JSON.parse(localStorage.getItem('ficha') || 'null');
-  } catch (e) {
-    return null;
-  }
+  try { return JSON.parse(localStorage.getItem('ficha') || 'null'); }
+  catch (e) { return null; }
 }
 function novoId() {
   return (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
@@ -334,7 +319,6 @@ function gravarLocal() {
   localStorage.setItem('fichaPendente', pendente ? '1' : '0');
 }
 
-/* ===== AJUDANTES DE FORMATACAO ===== */
 const $ = id => document.getElementById(id);
 const moeda = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 const numero = v => Number(v || 0).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
@@ -345,7 +329,6 @@ const esc = t => String(t == null ? '' : t)
   .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
   .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
-/* ===== ORDENACAO POR DATA ===== */
 function porData(lista) {
   return lista.slice().sort((a, b) => (a.data || '').localeCompare(b.data || ''));
 }
@@ -361,7 +344,6 @@ function ordenar() {
   dados.manutencao.historico.sort((a, b) => (a.data || '').localeCompare(b.data || ''));
 }
 
-/* ===== JUNTAR DUAS VERSOES ===== */
 function juntarListas(a, b, excluidos) {
   let mapa = {};
   a.concat(b).forEach(item => {
@@ -397,7 +379,6 @@ function juntar(local, nuvem) {
   });
 }
 
-/* ===== NUVEM ===== */
 function salvarNaNuvem() {
   if (!usuario || !pronto) return;
   $('statusNuvem').textContent = 'Salvando na nuvem...';
@@ -458,7 +439,6 @@ async function carregarDaNuvem() {
   });
 }
 
-/* ===== LOGIN ===== */
 function erroAmigavel(e) {
   let mapa = {
     'auth/invalid-email': 'E-mail inválido.',
@@ -472,9 +452,6 @@ function erroAmigavel(e) {
   };
   return mapa[e.code] || 'Deu erro: ' + e.code;
 }
-/* Senha conferida toda vez. Depois de conferir, abre a tela aqui mesmo,
-   sem esperar o aviso do Firebase: se ja estava logado com o mesmo
-   usuario, esse aviso nao vem e a tela ficava presa no "Entrando..." */
 async function entrar() {
   let email = $('loginEmail').value.trim();
   let senha = $('loginSenha').value;
@@ -529,7 +506,6 @@ onAuthStateChanged(auth, async (u) => {
   }
 });
 
-/* ===== TRAVA AO SAIR DO APP ===== */
 let timerTrava = null;
 function travar() {
   if (!usuario || !liberado) return;
@@ -541,11 +517,8 @@ function travar() {
   $('erroLogin').textContent = 'Digite sua senha para continuar.';
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    timerTrava = setTimeout(travar, 60000);
-  } else {
-    clearTimeout(timerTrava);
-  }
+  if (document.hidden) timerTrava = setTimeout(travar, 60000);
+  else clearTimeout(timerTrava);
 });
 window.addEventListener('pageshow', (e) => { if (e.persisted) travar(); });
 ['loginEmail','loginSenha'].forEach(id => {
@@ -554,7 +527,6 @@ window.addEventListener('pageshow', (e) => { if (e.persisted) travar(); });
   });
 });
 
-/* ===== TROCA DE ABA ===== */
 function aba(nome) {
   document.querySelectorAll('.aba').forEach(e => e.classList.remove('ativa'));
   $(nome).classList.add('ativa');
@@ -562,10 +534,10 @@ function aba(nome) {
   let mapa = {ponto:'btnPonto', viagens:'btnViagens', abastecimentos:'btnAbastecimentos',
     despesas:'btnDespesas', manutencao:'btnManutencao', fichaAba:'btnFicha'};
   $(mapa[nome]).classList.add('ativo');
+  $('ficha').style.display = (nome === 'fichaAba' && fichaGerada) ? 'block' : 'none';
   window.scrollTo(0, 0);
 }
 
-/* ===== SALVAR E CARREGAR ===== */
 function limpar(ids) { ids.forEach(id => $(id).value = ''); }
 function salvar() {
   dados.atualizadoEm = Date.now();
@@ -579,7 +551,8 @@ function salvarCabecalho() {
   let novo = {
     motorista:$('motorista').value, mes:$('mes').value,
     placa:$('placa').value, placaCarreta:$('placaCarreta').value,
-    kmInicial:$('kmInicial').value
+    kmInicial:$('kmInicial').value,
+    comissaoPercentual:$('comissaoPercentual').value
   };
   if (JSON.stringify(novo) === JSON.stringify(dados.cabecalho)) return;
   dados.cabecalho = novo;
@@ -587,6 +560,7 @@ function salvarCabecalho() {
   pendente = true;
   gravarLocal();
   salvarNaNuvem();
+  mostrarResumoMes();
 }
 function carregarCabecalho() {
   $('motorista').value = dados.cabecalho.motorista || '';
@@ -594,6 +568,7 @@ function carregarCabecalho() {
   $('placa').value = dados.cabecalho.placa || '';
   $('placaCarreta').value = dados.cabecalho.placaCarreta || '';
   $('kmInicial').value = dados.cabecalho.kmInicial || '';
+  $('comissaoPercentual').value = dados.cabecalho.comissaoPercentual || '11.16';
 }
 
 function horas(a, b) {
@@ -601,7 +576,6 @@ function horas(a, b) {
   let h = (new Date(b) - new Date(a)) / 36e5;
   return h > 0 ? h.toFixed(1).replace('.', ',') + ' h' : '';
 }
-
 function conferir(campos) {
   let faltando = [];
   campos.forEach(c => {
@@ -618,7 +592,6 @@ function conferir(campos) {
   return true;
 }
 
-/* ===== ADICIONAR OU EDITAR LANCAMENTOS ===== */
 function guardarItem(tipo, item) {
   if (editando && editando.tipo === tipo) {
     let i = dados[tipo].findIndex(x => x.id === editando.id);
@@ -672,7 +645,6 @@ function addDespesa() {
   limpar(['dDescricao','dValor']);
   alert(editou ? 'Lançamento alterado!' : 'Lançamento salvo!');
 }
-
 function apagar(tipo, i) {
   if (confirm('Excluir este lançamento?')) {
     let item = dados[tipo][i];
@@ -682,7 +654,6 @@ function apagar(tipo, i) {
     salvar();
   }
 }
-
 function editar(tipo, i) {
   let item = dados[tipo][i];
   if (!item) return;
@@ -722,7 +693,6 @@ function cancelarEdicao() {
   $('cancDespesa').style.display = 'none';
 }
 
-/* ===== ARQUIVAR O MES ===== */
 function novoMes() {
   salvarCabecalho();
   let mesTxt = (dados.cabecalho.mes || '').trim();
@@ -763,6 +733,7 @@ function novoMes() {
   cancelarEdicao();
   salvar();
   carregarCabecalho();
+  fichaGerada = false;
   $('ficha').style.display = 'none';
   alert(mesTxt + ' arquivado!\nNovo mês iniciado: ' + c.mes);
 }
@@ -777,7 +748,6 @@ function mediasDe(lista) {
   });
 }
 
-/* ===== PONTO ===== */
 function jornadaAtual() {
   let j = dados.ponto.jornadas[dados.ponto.jornadas.length - 1];
   return (j && !j.fim) ? j : null;
@@ -901,7 +871,6 @@ function mostrarPonto() {
   }).join('') || '<div class="cartao">Nenhuma ainda</div>';
 }
 
-/* ===== MANUTENCAO ===== */
 function proximaManutencao() {
   let m = dados.manutencao;
   if (!m.kmUltimaPrincipal) return null;
@@ -1007,16 +976,23 @@ function apagarManutencao(i) {
   }
 }
 
-/* ===== DESENHAR A TELA ===== */
-function mostrar() {
-  let ms = mediasDe(dados.abastecimentos);
-  $('rFretes').textContent = moeda(dados.viagens.reduce((s,v) => s + v.frete, 0));
+function mostrarResumoMes() {
+  let totalFretes = dados.viagens.reduce((s,v) => s + v.frete, 0);
+  let percentual = Number(dados.cabecalho.comissaoPercentual) || 11.16;
+  $('rFretes').textContent = moeda(totalFretes);
+  $('rotuloComissao').textContent = 'Comissão (' + String(percentual).replace('.', ',') + '%)';
+  $('rComissao').textContent = moeda(totalFretes * percentual / 100);
   $('rPedagios').textContent = moeda(dados.viagens.reduce((s,v) => s + v.pedagio, 0));
   let diesel = dados.abastecimentos.filter(a => a.tipo === 'Diesel');
   let kmRodado = diesel.length > 1 ? diesel[diesel.length-1].km - diesel[0].km : 0;
   let litros = diesel.slice(1).reduce((s,a) => s + a.litros, 0);
   $('rMedia').textContent = (kmRodado > 0 && litros > 0) ? (kmRodado/litros).toFixed(2).replace('.', ',') + ' km/L' : '-';
   $('rDespesas').textContent = moeda(dados.despesas.filter(d => d.tipo === 'Despesa').reduce((s,d) => s + d.valor, 0)) + ' / ' + moeda(dados.despesas.filter(d => d.tipo === 'Vale').reduce((s,d) => s + d.valor, 0));
+}
+
+function mostrar() {
+  let ms = mediasDe(dados.abastecimentos);
+  mostrarResumoMes();
 
   $('qtdViagens').textContent = 'Ver viagens lançadas (' + dados.viagens.length + ')';
   $('listaViagens').innerHTML = dados.viagens.map((v,i) =>
@@ -1051,7 +1027,6 @@ function mostrar() {
   mostrarManutencao();
 }
 
-/* ===== MONTAR A FICHA DA DL ===== */
 function tabelaHistorico(lista, linhas, comAno) {
   let html = '<table><tr><th style="width:22%">DATA</th><th>HISTÓRICO</th><th style="width:24%">VALOR</th></tr>';
   for (let i = 0; i < linhas; i++) {
@@ -1124,6 +1099,7 @@ function gerarFichaDe(cab, viagensBrutas, abastecimentosBrutos, despesasBrutas) 
   html += '</table></div>';
 
   $('ficha').innerHTML = html;
+  fichaGerada = true;
   $('ficha').style.display = 'block';
   $('ficha').scrollIntoView();
 }
@@ -1138,7 +1114,44 @@ function verHistorico() {
   gerarFichaDe(m.cabecalho, m.viagens, m.abastecimentos, m.despesas);
 }
 
-/* ===== LIGA AS FUNCOES NOS BOTOES ===== */
+async function gerarJPEG() {
+  if (!fichaGerada) gerarFicha();
+  if (typeof html2canvas === 'undefined') {
+    alert('Precisa de internet para gerar a imagem. Tente de novo conectado.');
+    return;
+  }
+  let paginas = document.querySelectorAll('#ficha .pagina');
+  if (!paginas.length) { alert('Gere a ficha primeiro.'); return; }
+  let nomes = ['ficha-frente.jpg', 'ficha-verso.jpg'];
+  let arquivos = [];
+  try {
+    for (let i = 0; i < paginas.length; i++) {
+      let canvas = await html2canvas(paginas[i], { scale: 2, backgroundColor: '#ffffff' });
+      let blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92));
+      arquivos.push(new File([blob], nomes[i] || ('ficha-' + (i + 1) + '.jpg'), { type: 'image/jpeg' }));
+    }
+  } catch (e) {
+    alert('Não consegui gerar a imagem: ' + e.message);
+    return;
+  }
+  if (navigator.canShare && navigator.canShare({ files: arquivos })) {
+    try {
+      await navigator.share({ files: arquivos, title: 'Ficha de Acerto' });
+      return;
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+    }
+  }
+  arquivos.forEach(f => {
+    let a = document.createElement('a');
+    a.href = URL.createObjectURL(f);
+    a.download = f.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  });
+  alert('Imagens geradas: ficha-frente.jpg e ficha-verso.jpg');
+}
+
 window.aba = aba;
 window.salvarCabecalho = salvarCabecalho;
 window.addViagem = addViagem;
@@ -1149,6 +1162,7 @@ window.editar = editar;
 window.cancelarEdicao = cancelarEdicao;
 window.novoMes = novoMes;
 window.gerarFicha = gerarFicha;
+window.gerarJPEG = gerarJPEG;
 window.verHistorico = verHistorico;
 window.entrar = entrar;
 window.criarConta = criarConta;
@@ -1161,11 +1175,10 @@ window.fizManutencao = fizManutencao;
 window.editarManutencao = editarManutencao;
 window.apagarManutencao = apagarManutencao;
 
-/* ===== INICIO ===== */
 ordenar();
 carregarCabecalho();
 mostrar();
 </script>
 </body>
 </html>
-<!-- Ficha de Acerto - Versao 11 -->
+<!-- Ficha de Acerto - Versao 13 -->
